@@ -3,7 +3,7 @@ import {
   Settings, Play, Upload, CheckCircle2, Calendar, Clock, 
   Award, Brain, Sparkles, TrendingUp, AlertTriangle, 
   Terminal, ShieldAlert, FileText, ChevronRight, BarChart3, 
-  PlusCircle, Activity, ShieldCheck, Flame, Info
+  PlusCircle, Activity, ShieldCheck, Flame, Info, BookOpen
 } from 'lucide-react';
 import { geminiService } from './geminiService';
 import GeminiSettingsModal from './GeminiSettingsModal';
@@ -22,6 +22,8 @@ interface DashboardProps {
   onStartSetup: (parsedSkills: string[], report?: any) => void;
   onViewFeedback: (interview: PastInterview) => void;
   pastInterviews: PastInterview[];
+  onNavigateProgress?: () => void;
+  onNavigateQuestionBank?: () => void;
 }
 
 // Subcomponent: Activity Heatmap (Memoized to prevent parent re-render updates)
@@ -86,61 +88,54 @@ const SessionRow = React.memo(({
     
     if (session.feedback && session.feedback.length > 0) {
       session.feedback.forEach((node: any) => {
-        const ans = node.answer.toLowerCase();
-        const isBlank = ans.trim().length < 20 || ans.includes("no spoken answer") || ans.includes("don't know");
-        if (isBlank) {
+        const ans = (node.answer || '').toLowerCase().trim();
+        const isBlank = ans.length < 20 || ans.includes("no spoken answer") || ans.includes("don't know") || ans.includes("no idea") || ans === "(no answer provided)";
+        const isWrong = ans.includes("written wrong") || ans.includes("wrong answer") || ans.includes("incorrect") || ans.includes("cannot solve") || ans.includes("wrong") || ans.includes("failed");
+        
+        if (node.analysis) {
+          const acc = typeof node.analysis.technical_accuracy === 'number' ? node.analysis.technical_accuracy : 0;
+          const und = node.analysis.understanding;
+          if (und === 'weak' || acc < 40 || isBlank || isWrong) {
+            weakCount++;
+          } else if (acc >= 70 && und !== 'weak') {
+            correctCount++;
+          } else {
+            partialCount++;
+          }
+        } else if (isBlank || isWrong) {
           weakCount++;
         } else {
-          // Identify keyword matches
-          const q = node.question.toLowerCase();
-          const expectedKeywords = ['diff', 'batch', 'key', 'reconciliation', 'fiber', 'render', 'update', 
-                                    'context', 'redux', 'zustand', 'prop', 'global', 'local', 'reducer',
-                                    'profile', 'lighthouse', 'layout', 'performance', 'shift', 'metrics',
-                                    'cache', 'redis', 'stampede', 'consistency', 'invalidate', 'eviction', 'ttl',
-                                    'jwt', 'token', 'csrf', 'injection', 'sanitize', 'https', 'headers',
-                                    'index', 'partition', 'explain', 'analyze', 'join', 'query', 'scale',
-                                    'server', 'client', 'hydration', 'ssr', 'static', 'isr', 'bundle',
-                                    'retry', 'backoff', 'idempotency', 'event', 'delivery', 'queue',
-                                    'bucket', 'leaky', 'sliding', 'window', 'gateway', 'shard', 'replicate',
-                                    'pod', 'scheduler', 'limit', 'request', 'oom', 'vault', 'encrypt', 'rotate',
-                                    'slo', 'sli', 'budget', 'error', 'prometheus', 'alert', 'grafana', 'trace',
-                                    'gradient', 'vanishing', 'exploding', 'epochs', 'backprop', 'quantize',
-                                    'prune', 'distill', 'onnx', 'gpu', 'inference', 'chunk', 'embedding',
-                                    'vector', 'pinecone', 'recall', 'precision', 'rag', 'star', 'situation'];
-          const matched = expectedKeywords.filter(kw => ans.includes(kw));
-          if (matched.length >= 3) {
-            correctCount++;
-          } else if (matched.length >= 1) {
-            partialCount++;
-          } else {
-            weakCount++;
-          }
+          const completeness = typeof node.coachMetrics?.completeness === 'number' ? node.coachMetrics.completeness : 0;
+          if (completeness >= 70) correctCount++;
+          else if (completeness >= 40) partialCount++;
+          else weakCount++;
         }
       });
     } else {
-      if (session.score >= 75) {
-        correctCount = 3;
-        partialCount = 1;
+      if (session.score >= 70) {
+        correctCount = Math.max(1, Math.round((session.score / 100) * 5));
+        partialCount = 0;
+        weakCount = 5 - correctCount;
       } else {
-        correctCount = 1;
-        partialCount = 1;
-        weakCount = 2;
+        correctCount = 0;
+        partialCount = 0;
+        weakCount = 5;
       }
     }
 
-    let verdict = 'No Hire';
+    let verdict = 'You Need to Improve';
     let verdictColor = 'hsl(var(--accent-rose))';
-    if (session.score >= 90) {
-      verdict = 'Strong Hire';
+    if (session.score >= 85) {
+      verdict = "You're Hired! (Strong Hire)";
       verdictColor = 'hsl(var(--accent-emerald))';
-    } else if (session.score >= 75) {
-      verdict = 'Hire';
+    } else if (session.score >= 70) {
+      verdict = "You're Hired";
       verdictColor = 'hsl(var(--accent-blue))';
-    } else if (session.score >= 60) {
+    } else if (session.score >= 50) {
       verdict = 'Needs Improvement';
       verdictColor = 'hsl(var(--accent-amber))';
     } else {
-      verdict = 'Not Ready Yet';
+      verdict = 'You Need to Improve';
       verdictColor = 'hsl(var(--accent-rose))';
     }
 
@@ -148,9 +143,9 @@ const SessionRow = React.memo(({
   }, [session]);
 
   const scoreColor = useMemo(() => {
-    if (session.score >= 90) return 'hsl(var(--accent-emerald))';
-    if (session.score >= 75) return 'hsl(var(--accent-blue))';
-    if (session.score >= 60) return 'hsl(var(--accent-amber))';
+    if (session.score >= 85) return 'hsl(var(--accent-emerald))';
+    if (session.score >= 70) return 'hsl(var(--accent-blue))';
+    if (session.score >= 50) return 'hsl(var(--accent-amber))';
     return 'hsl(var(--accent-rose))';
   }, [session.score]);
 
@@ -202,7 +197,7 @@ const SessionRow = React.memo(({
 
 SessionRow.displayName = 'SessionRow';
 
-export default function Dashboard({ onStartSetup, onViewFeedback, pastInterviews }: DashboardProps) {
+export default function Dashboard({ onStartSetup, onViewFeedback, pastInterviews, onNavigateProgress, onNavigateQuestionBank }: DashboardProps) {
   const [radialScore, setRadialScore] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [parsingStatus, setParsingStatus] = useState<'idle' | 'parsing' | 'success'>('idle');
@@ -413,6 +408,26 @@ export default function Dashboard({ onStartSetup, onViewFeedback, pastInterviews
             <p style={{ color: 'hsl(var(--text-muted))', fontSize: '0.95rem' }}>Track technical readiness indices and start personalized calibration rounds.</p>
           </div>
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+            {onNavigateProgress && (
+              <button
+                className="btn-premium btn-premium-secondary"
+                onClick={onNavigateProgress}
+                style={{ padding: '10px 16px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', borderRadius: '12px' }}
+                data-cursor="pointer"
+              >
+                <TrendingUp size={15} /> Progress & Trends
+              </button>
+            )}
+            {onNavigateQuestionBank && (
+              <button
+                className="btn-premium btn-premium-secondary"
+                onClick={onNavigateQuestionBank}
+                style={{ padding: '10px 16px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', borderRadius: '12px' }}
+                data-cursor="pointer"
+              >
+                <BookOpen size={15} /> Question Bank
+              </button>
+            )}
             <button
               className="btn-premium btn-premium-secondary"
               onClick={() => setIsGeminiSettingsOpen(true)}
@@ -648,9 +663,21 @@ export default function Dashboard({ onStartSetup, onViewFeedback, pastInterviews
 
           {/* Past Sessions List */}
           <div className="glass-panel" style={styles.pastInterviews}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-              <Award size={18} className="text-secondary" />
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 700 }}>Performance History</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Award size={18} className="text-secondary" />
+                <h3 style={{ fontSize: '1.2rem', fontWeight: 700 }}>Performance History</h3>
+              </div>
+              {onNavigateProgress && pastInterviews.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-premium btn-premium-secondary"
+                  onClick={onNavigateProgress}
+                  style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '6px', borderRadius: '8px' }}
+                >
+                  <TrendingUp size={13} /> Compare All Sessions →
+                </button>
+              )}
             </div>
             <div style={styles.tableWrapper}>
               {pastInterviews.length === 0 ? (

@@ -15,21 +15,37 @@ export default function CinematicIntro({ onComplete }: CinematicIntroProps) {
   useEffect(() => {
     if (!containerRef.current) return;
 
-    // Show skip button after 2 seconds
-    const skipTimer = setTimeout(() => setShowSkip(true), 2000);
+    // Hard emergency fallback timeout (ensure intro never locks page on black screen)
+    const emergencyTimer = setTimeout(() => {
+      onComplete();
+    }, 4500);
+
+    // Show skip button after 500ms
+    const skipTimer = setTimeout(() => setShowSkip(true), 500);
 
     const width = window.innerWidth;
     const height = window.innerHeight;
 
     // Scene setup
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
-    camera.position.z = 25;
+    let renderer: THREE.WebGLRenderer;
+    let scene: THREE.Scene;
+    let camera: THREE.PerspectiveCamera;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    containerRef.current.appendChild(renderer.domElement);
+    try {
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
+      camera.position.z = 25;
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      containerRef.current.appendChild(renderer.domElement);
+    } catch (err) {
+      console.warn("WebGL not supported for CinematicIntro, skipping:", err);
+      clearTimeout(emergencyTimer);
+      onComplete();
+      return;
+    }
 
     // Particle Configuration
     const count = 3000;
@@ -327,6 +343,7 @@ export default function CinematicIntro({ onComplete }: CinematicIntroProps) {
     const currentContainer = containerRef.current;
 
     return () => {
+      clearTimeout(emergencyTimer);
       clearTimeout(skipTimer);
       cancelAnimationFrame(lineRequest);
       cancelAnimationFrame(mainLoopId);
@@ -408,7 +425,7 @@ export default function CinematicIntro({ onComplete }: CinematicIntroProps) {
             fontSize: '0.85rem',
             padding: '10px 18px',
             borderRadius: '10px',
-            cursor: 'none',
+            cursor: 'pointer',
             zIndex: 100
           }}
         >

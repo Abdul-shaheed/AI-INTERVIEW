@@ -1,14 +1,17 @@
 import React, { useState, Suspense, lazy, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import CinematicIntro from './components/CinematicIntro';
-import { queryQuestions } from './questionDatabase';
 import { geminiService } from './geminiService';
+import { interviewStorage, PastInterviewRecord, calculateTopicScoresFromTranscript } from './interviewStorage';
+import { InterviewTrackMode } from './interviewTaxonomy';
 
 const LandingPage = lazy(() => import('./LandingPage'));
 const Dashboard = lazy(() => import('./Dashboard'));
 const InterviewSetup = lazy(() => import('./InterviewSetup'));
 const InterviewRoom = lazy(() => import('./InterviewRoom'));
 const FeedbackDashboard = lazy(() => import('./FeedbackDashboard'));
+const ProgressComparison = lazy(() => import('./ProgressComparison'));
+const QuestionBank = lazy(() => import('./QuestionBank'));
 const InteractiveBackground = lazy(() => import('./components/InteractiveBackground'));
 
 function LoadingFallback() {
@@ -42,75 +45,16 @@ interface PastInterview {
   feedback: any;
 }
 
-type ViewState = 'LANDING' | 'DASHBOARD' | 'SETUP' | 'INTERVIEW' | 'FEEDBACK';
+type ViewState = 'LANDING' | 'DASHBOARD' | 'SETUP' | 'INTERVIEW' | 'FEEDBACK' | 'PROGRESS' | 'QUESTION_BANK';
 
 function App() {
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(false);
   const [view, setView] = useState<ViewState>('LANDING');
   
-  // Historical session data - pre-populated with high fidelity records
-  const [pastInterviews, setPastInterviews] = useState<PastInterview[]>([
-    {
-      id: "session-1",
-      role: "Software Engineer",
-      interviewer: "Sarah AI",
-      date: "Jul 26, 2026",
-      score: 82,
-      duration: "8 mins",
-      feedback: [
-        {
-          question: "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.",
-          answer: "I can solve this optimally by traversing the array and storing each visited number and its index in a hash map. For each element, we check if target minus element exists in the map. If it does, we return its index and the current index. This runs in O(N) linear time and O(N) space.",
-          coachMetrics: { fillerWords: 1, wpm: 125, confidence: 90, eyeContact: 88, attention: 92, completeness: 90 }
-        },
-        {
-          question: "Explain Virtual DOM reconciliation in React. How does Fiber optimize rendering, and what strategies prevent layout shifts (CLS)?",
-          answer: "React Virtual DOM reconciliation diffs the virtual tree with the real DOM. Fiber optimizes this by dividing reconciliation into incremental execution slices. To prevent Layout Shifts, we reserve space for dynamic assets and use stable unique keys.",
-          coachMetrics: { fillerWords: 2, wpm: 130, confidence: 85, eyeContact: 85, attention: 90, completeness: 85 }
-        },
-        {
-          question: "How do you handle state lifecycle across complex components?",
-          answer: "I use React Context for basic props passing, and Redux or Zustand for large global states.",
-          coachMetrics: { fillerWords: 3, wpm: 115, confidence: 80, eyeContact: 88, attention: 91, completeness: 70 }
-        },
-        {
-          question: "Describe code reviews and engineering tradeoffs you solved.",
-          answer: "I focus on readability, test coverage, and documentation. During conflict, we run objective benchmark tests.",
-          coachMetrics: { fillerWords: 1, wpm: 120, confidence: 88, eyeContact: 90, attention: 95, completeness: 80 }
-        }
-      ]
-    },
-    {
-      id: "session-2",
-      role: "Backend Architect",
-      interviewer: "David AI",
-      date: "Jul 24, 2026",
-      score: 55,
-      duration: "8 mins",
-      feedback: [
-        {
-          question: "Introduce yourself and discuss your experience scaling backend API microservices.",
-          answer: "I am a backend developer. I have worked on Node and Express apps. I use databases like Postgres.",
-          coachMetrics: { fillerWords: 5, wpm: 100, confidence: 60, eyeContact: 70, attention: 75, completeness: 50 }
-        },
-        {
-          question: "Design a distributed caching architecture. How do you resolve Cache Stampede?",
-          answer: "I don't know much about Cache Stampede. I would probably restart the Redis cache when it goes down.",
-          coachMetrics: { fillerWords: 6, wpm: 105, confidence: 45, eyeContact: 55, attention: 60, completeness: 20 }
-        },
-        {
-          question: "How do you secure REST/GraphQL controllers against SQL injection and CSRF?",
-          answer: "I sanitize inputs and use HTTPS cookies. I don't know how token rotation works.",
-          coachMetrics: { fillerWords: 4, wpm: 110, confidence: 65, eyeContact: 65, attention: 70, completeness: 60 }
-        },
-        {
-          question: "What indexing and database partitioning strategies do you apply to optimize queries?",
-          answer: "I add indexes on primary keys. I haven't done database sharding or partitioning.",
-          coachMetrics: { fillerWords: 3, wpm: 115, confidence: 70, eyeContact: 75, attention: 80, completeness: 40 }
-        }
-      ]
-    }
-  ]);
+  // Historical session data - initialized from persistent storage
+  const [pastInterviews, setPastInterviews] = useState<PastInterview[]>(() => {
+    return interviewStorage.getStoredInterviews() as any;
+  });
 
   // Calibration skills (passed from resume upload)
   const [calibratedSkills, setCalibratedSkills] = useState<string[]>([]);
@@ -123,6 +67,7 @@ function App() {
     isRecruiterMode: boolean;
     skills: string[];
     mode: 'VOICE' | 'CODING';
+    trackMode: InterviewTrackMode;
     company: string;
     difficulty: 'Easy' | 'Medium' | 'Hard' | 'Expert';
     difficultyLevel?: number;
@@ -132,12 +77,15 @@ function App() {
     interviewMode: string;
     jobDescription: string;
     cameraGranted?: boolean;
+    matchedSkills?: string[];
+    missingSkills?: string[];
   }>({
     role: 'Software Engineer',
     interviewer: 'Strict',
     isRecruiterMode: false,
     skills: [],
     mode: 'VOICE',
+    trackMode: 'TECHNICAL',
     company: 'Google',
     difficulty: 'Medium',
     difficultyLevel: 4,
@@ -163,107 +111,51 @@ function App() {
     followUpReason?: string;
   }[]>([]);
 
-  // Pre-fetched question caching
+  // Pre-fetched opening question caching
   const preFetchedFirstQuestionRef = useRef<{
-    promise: Promise<{ queue: { questionText: string; dbQuestion: any }[]; questionsList: any[]; initialDifficulty: 'Easy' | 'Medium' | 'Hard' | 'Expert' }>;
+    promise: Promise<{ initialQuestion: any; initialDifficulty: any } | null>;
     result?: {
-      queue: { questionText: string; dbQuestion: any }[];
-      questionsList: any[];
-      initialDifficulty: 'Easy' | 'Medium' | 'Hard' | 'Expert';
-    };
+      initialQuestion: any;
+      initialDifficulty: any;
+    } | null;
   } | null>(null);
 
   const preFetchFirstQuestion = useCallback((config: any) => {
     const initialDifficulty = config.difficulty || 'Medium';
     
     const promise = (async () => {
-      // Pre-fetch the first 3 questions in parallel using Promise.all()
-      // Generate them dynamically using geminiService.generateInterviewQuestion!
-      // If dynamic generation fails, fall back to local database query questions.
-      const initialQuestionsCount = 3;
-      const questionPromises = Array.from({ length: initialQuestionsCount }).map(async (_, idx) => {
-        let diff = initialDifficulty;
-        if (idx === 2) {
-          if (initialDifficulty === 'Easy') diff = 'Medium';
-          else if (initialDifficulty === 'Medium') diff = 'Hard';
-          else if (initialDifficulty === 'Hard') diff = 'Expert';
-        }
-        
-        try {
-          const timeoutPromise = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Prefetch timeout")), 2500));
-          const generated = await Promise.race([
-            geminiService.generateInterviewQuestion({
-              role: config.role,
-              skills: config.skills,
-              difficulty: diff,
-              interviewMode: config.interviewMode || 'Startup',
-              company: config.company,
-              topic: config.topic,
-              round: config.round,
-              mode: config.mode,
-              jobDescription: config.jobDescription,
-              resumeSummary: resumeReport ? resumeReport.summary : undefined,
-              askedQuestions: []
-            }),
-            timeoutPromise
-          ]);
-
-          const dbQ = {
-            id: `gen-${Date.now()}-${idx}-${Math.random().toString(36).substr(2, 5)}`,
-            company: config.company,
+      try {
+        const timeoutPromise = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Prefetch timeout")), 4000));
+        const initial = await Promise.race([
+          geminiService.generateInitialAdaptiveQuestion({
             role: config.role,
-            difficulty: (generated.difficulty || diff) as any,
-            topic: generated.category || config.topic,
-            subTopic: generated.skill || '',
-            question: generated.question,
-            expectedAnswer: (generated.expectedConcepts || []).join(', '),
-            keywords: generated.expectedConcepts || [],
-            hints: (generated.expectedConcepts || []).slice(0, 2),
-            followUpQuestions: [],
-            timeLimit: typeof generated.timeLimit === 'number' ? `${Math.round(generated.timeLimit / 60)} mins` : "15 mins",
-            evaluationCriteria: generated.evaluationCriteria || [],
-            commonMistakes: [],
-            sampleExcellentAnswer: "",
-            sampleAverageAnswer: "",
-            codingTest: config.mode === 'CODING',
-            frequency: "Medium" as const,
-            round: config.round
-          };
-
-          return { questionText: generated.question, dbQuestion: dbQ };
-        } catch (e) {
-          console.warn(`Dynamic prefetch question ${idx + 1} failed, falling back to local DB:`, e);
-          
-          const matches = queryQuestions({
+            skills: config.skills,
+            difficulty: initialDifficulty,
+            interviewMode: config.interviewMode || 'Google',
             company: config.company,
-            difficulty: diff as any,
             topic: config.topic,
             round: config.round,
-            skills: config.skills
-          });
-          
-          let selected = matches;
-          if (selected.length === 0) {
-            selected = queryQuestions({ difficulty: diff as any });
-          }
-          const dbQ = selected[idx % selected.length] || queryQuestions({})[0];
-          return { questionText: dbQ.question, dbQuestion: dbQ };
-        }
-      });
+            mode: config.mode,
+            jobDescription: config.jobDescription,
+            resumeSummary: resumeReport ? resumeReport.summary : undefined
+          }),
+          timeoutPromise
+        ]);
 
-      const queue = await Promise.all(questionPromises);
-      
-      const result = {
-        queue,
-        questionsList: queue.map(item => item.dbQuestion),
-        initialDifficulty
-      };
-      
-      if (preFetchedFirstQuestionRef.current) {
-        preFetchedFirstQuestionRef.current.result = result;
+        const result = {
+          initialQuestion: initial,
+          initialDifficulty
+        };
+
+        if (preFetchedFirstQuestionRef.current) {
+          preFetchedFirstQuestionRef.current.result = result;
+        }
+
+        return result;
+      } catch (e) {
+        console.warn("Dynamic prefetch opening question failed, will generate upon room entry:", e);
+        return null;
       }
-      
-      return result;
     })();
 
     preFetchedFirstQuestionRef.current = { promise };
@@ -294,20 +186,29 @@ function App() {
     
     let totalPoints = 0;
     validTranscript.forEach(node => {
-      if (node.analysis?.technical_accuracy !== undefined) {
-        totalPoints += Math.max(0, Math.min(10, Math.round(node.analysis.technical_accuracy / 10)));
-      } else {
-        const ans = (node.answer || '').toLowerCase().trim();
-        const isBlank = ans.length < 15 || ans.includes("no spoken answer") || ans.includes("don't know") || ans.includes("no idea");
-        const isExplicitlyWrong = ans.includes("written wrong") || ans.includes("wrong answer") || ans.includes("incorrect") || ans.includes("cannot solve");
-        const completeness = typeof node.coachMetrics?.completeness === 'number' ? node.coachMetrics.completeness : (isBlank || isExplicitlyWrong ? 0 : 70);
-        
-        if (isBlank || isExplicitlyWrong || completeness < 30) {
+      const ans = (node.answer || '').toLowerCase().trim();
+      const isBlank = ans.length < 15 || ans.includes("no spoken answer") || ans.includes("don't know") || ans.includes("no idea") || ans === "(no answer provided)";
+      const isExplicitlyWrong = ans.includes("written wrong") || ans.includes("wrong answer") || ans.includes("incorrect") || ans.includes("cannot solve") || ans.includes("wrong") || ans.includes("failed");
+
+      if (isBlank || isExplicitlyWrong) {
+        totalPoints += 0;
+      } else if (node.analysis) {
+        const acc = typeof node.analysis.technical_accuracy === 'number' ? node.analysis.technical_accuracy : 0;
+        const und = node.analysis.understanding;
+        if (und === 'weak' || acc < 40) {
           totalPoints += 0;
-        } else if (completeness < 65) {
-          totalPoints += Math.min(6, Math.max(3, Math.round(completeness / 10)));
+        } else if (acc >= 70) {
+          totalPoints += Math.min(10, Math.max(7, Math.round(acc / 10)));
         } else {
+          // Partial attempt without sufficient accuracy gets 0 marks
+          totalPoints += 0;
+        }
+      } else {
+        const completeness = typeof node.coachMetrics?.completeness === 'number' ? node.coachMetrics.completeness : 0;
+        if (completeness >= 70) {
           totalPoints += Math.min(10, Math.max(7, Math.round(completeness / 10)));
+        } else {
+          totalPoints += 0;
         }
       }
     });
@@ -315,16 +216,79 @@ function App() {
     const maxPoints = Math.max(10, validTranscript.length * 10);
     const finalScore = Math.min(100, Math.max(0, Math.round((totalPoints / maxPoints) * 100)));
 
-    const newSession: PastInterview = {
+    // Calculate dimensions strictly from actual performance
+    let totalWpm = 0;
+    let totalFillers = 0;
+    let totalConf = 0;
+    let totalComp = 0;
+    let totalTech = 0;
+    let count = 0;
+
+    validTranscript.forEach(node => {
+      count++;
+      totalWpm += node.coachMetrics?.wpm || 120;
+      totalFillers += node.coachMetrics?.fillerWords || 0;
+      totalConf += node.coachMetrics?.confidence || 75;
+      totalComp += node.coachMetrics?.completeness || 70;
+      if (node.analysis?.technical_accuracy !== undefined) {
+        totalTech += node.analysis.technical_accuracy;
+      } else {
+        totalTech += node.coachMetrics?.completeness || 70;
+      }
+    });
+
+    const avgWpm = Math.round(totalWpm / Math.max(1, count));
+    const avgFillers = Math.round(totalFillers / Math.max(1, count));
+    const avgConf = Math.round(totalConf / Math.max(1, count));
+    const avgComp = Math.round(totalComp / Math.max(1, count));
+    const techAcc = finalScore === 0 ? 0 : Math.round(totalTech / Math.max(1, count));
+
+    const topicScores = calculateTopicScoresFromTranscript(validTranscript);
+    const strongSkills: string[] = [];
+    const weakSkills: string[] = [];
+    Object.entries(topicScores).forEach(([topic, score]) => {
+      if (score >= 75) strongSkills.push(topic);
+      else if (score < 65) weakSkills.push(topic);
+    });
+
+    if (strongSkills.length === 0) strongSkills.push("Problem Articulation");
+    if (weakSkills.length === 0) weakSkills.push("Deep Edge-Case Optimization");
+
+    const trackName = interviewConfig.trackMode || 'TECHNICAL';
+    const modeLabel = trackName === 'CODING' ? 'Coding Interview' :
+      trackName === 'HR_BEHAVIORAL' ? 'HR / Behavioral Interview' :
+      trackName === 'SYSTEM_DESIGN' ? 'System Design Interview' :
+      trackName === 'FULL_MOCK' ? 'Full Mock Interview' :
+      trackName === 'RESUME_BASED' ? 'Resume-Based Interview' : 'Technical Interview';
+
+    const newRecord: PastInterviewRecord = {
       id: `session-${Date.now()}`,
       role: interviewConfig.role,
       interviewer: `${interviewConfig.interviewer} AI`,
+      interviewMode: modeLabel,
       date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      timestamp: Date.now(),
       score: finalScore,
+      overallScore: finalScore,
+      technicalAccuracy: techAcc,
+      communication: Math.min(95, Math.max(30, avgConf - avgFillers * 2)),
+      problemSolving: finalScore === 0 ? 0 : Math.min(95, Math.round(finalScore * 0.95)),
+      confidence: avgConf,
+      depth: avgComp,
+      relevance: Math.min(95, Math.max(35, Math.round(finalScore * 0.92))),
       duration: '8 mins',
+      questionCount: validTranscript.length,
+      avgWpm,
+      totalFillerWords: totalFillers,
+      strongSkills,
+      weakSkills,
+      skillScores: topicScores,
       feedback: validTranscript,
+      hiringDecision: finalScore >= 75 ? "HIRE" : (finalScore >= 50 ? "CONSIDER" : "NEEDS IMPROVEMENT"),
     };
-    setPastInterviews(prev => [newSession, ...prev]);
+
+    const updatedHistory = interviewStorage.saveInterviewSession(newRecord);
+    setPastInterviews(updatedHistory as any);
     setView('FEEDBACK');
   }, [interviewConfig]);
 
@@ -411,7 +375,7 @@ function App() {
       
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%' }}>
         <AnimatePresence mode="wait">
-          {!showIntro && view === 'LANDING' && (
+          {view === 'LANDING' && (
             <motion.div
               key="landing"
               variants={pageVariants}
@@ -427,7 +391,7 @@ function App() {
             </motion.div>
           )}
           
-          {!showIntro && view === 'DASHBOARD' && (
+          {view === 'DASHBOARD' && (
             <motion.div
               key="dashboard"
               variants={pageVariants}
@@ -442,12 +406,14 @@ function App() {
                   onStartSetup={handleStartSetup}
                   onViewFeedback={handleViewPastFeedback}
                   pastInterviews={pastInterviews}
+                  onNavigateProgress={() => setView('PROGRESS')}
+                  onNavigateQuestionBank={() => setView('QUESTION_BANK')}
                 />
               </Suspense>
             </motion.div>
           )}
           
-          {!showIntro && view === 'SETUP' && (
+          {view === 'SETUP' && (
             <motion.div
               key="setup"
               variants={pageVariants}
@@ -469,7 +435,7 @@ function App() {
             </motion.div>
           )}
           
-          {!showIntro && view === 'INTERVIEW' && (
+          {view === 'INTERVIEW' && (
             <motion.div
               key="interview"
               variants={pageVariants}
@@ -491,7 +457,7 @@ function App() {
             </motion.div>
           )}
           
-          {!showIntro && view === 'FEEDBACK' && (
+          {view === 'FEEDBACK' && (
             <motion.div
               key="feedback"
               variants={pageVariants}
@@ -509,6 +475,45 @@ function App() {
                   interviewer={interviewConfig.interviewer}
                   pastInterviews={pastInterviews}
                   onBackToDashboard={handleBackToDashboard}
+                  onNavigateProgress={() => setView('PROGRESS')}
+                />
+              </Suspense>
+            </motion.div>
+          )}
+
+          {view === 'PROGRESS' && (
+            <motion.div
+              key="progress"
+              variants={pageVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={pageTransition}
+              style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
+            >
+              <Suspense fallback={<LoadingFallback />}>
+                <ProgressComparison
+                  pastInterviews={pastInterviews as any}
+                  onBack={() => setView('DASHBOARD')}
+                  onStartNewSession={() => setView('SETUP')}
+                />
+              </Suspense>
+            </motion.div>
+          )}
+
+          {view === 'QUESTION_BANK' && (
+            <motion.div
+              key="question_bank"
+              variants={pageVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={pageTransition}
+              style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
+            >
+              <Suspense fallback={<LoadingFallback />}>
+                <QuestionBank
+                  onBack={() => setView('DASHBOARD')}
                 />
               </Suspense>
             </motion.div>

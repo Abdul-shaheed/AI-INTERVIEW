@@ -310,44 +310,147 @@ function MouseController() {
   return null;
 }
 
+class HeroErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(err: any) {
+    console.warn("Hero 3D Canvas WebGL unsupported, falling back to CSS orb:", err);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{
+          width: '100%',
+          height: '100%',
+          minHeight: '400px',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          position: 'relative'
+        }}>
+          <div style={{
+            width: '200px',
+            height: '200px',
+            borderRadius: '50%',
+            background: 'radial-gradient(circle at 35% 35%, #06b6d4, #8b5cf6 60%, #1e1b4b 100%)',
+            boxShadow: '0 0 60px rgba(139, 92, 246, 0.45), 0 0 120px rgba(6, 182, 212, 0.25)',
+            border: '2px solid rgba(255, 255, 255, 0.25)',
+            animation: 'pulse 3s infinite'
+          }} />
+          <span style={{ fontSize: '0.85rem', color: 'hsl(var(--accent-secondary))', marginTop: '20px', fontWeight: 700 }}>
+            ⚡ AI Intelligence Core Active
+          </span>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function isWebGLAvailable(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const canvas = document.createElement('canvas');
+    return !!(
+      window.WebGLRenderingContext &&
+      (canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))
+    );
+  } catch (e) {
+    return false;
+  }
+}
+
 export default function HeroScene() {
+  const [canRenderWebGL] = useState(() => isWebGLAvailable());
+
+  if (!canRenderWebGL) {
+    return (
+      <div style={{
+        width: '100%',
+        height: '100%',
+        minHeight: '400px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative'
+      }}>
+        <div style={{
+          width: '200px',
+          height: '200px',
+          borderRadius: '50%',
+          background: 'radial-gradient(circle at 35% 35%, #06b6d4, #8b5cf6 60%, #1e1b4b 100%)',
+          boxShadow: '0 0 60px rgba(139, 92, 246, 0.45), 0 0 120px rgba(6, 182, 212, 0.25)',
+          border: '2px solid rgba(255, 255, 255, 0.25)',
+          animation: 'pulse 3s infinite'
+        }} />
+        <span style={{ fontSize: '0.85rem', color: 'hsl(var(--accent-secondary))', marginTop: '20px', fontWeight: 700 }}>
+          ⚡ AI Intelligence Core Active
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div style={{ width: '100%', height: '100%', minHeight: '400px', position: 'relative' }}>
-      <Canvas camera={{ position: [0, 0, 11], fov: 60 }} gl={{ antialias: true, alpha: true }}>
-        <ambientLight intensity={0.4} />
-        
-        {/* Soft neon cyan light source */}
-        <pointLight position={[-10, 8, 5]} intensity={1.5} color="#06b6d4" />
-        
-        {/* Soft neon purple light source */}
-        <pointLight position={[10, -8, 5]} intensity={2.2} color="#8b5cf6" />
-        
-        {/* Key spotlight pointing at center AI */}
-        <spotLight position={[0, 12, 10]} intensity={1.5} angle={0.6} penumbra={1} color="#ffffff" />
+      <HeroErrorBoundary>
+        <Canvas
+          camera={{ position: [0, 0, 11], fov: 60 }}
+          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+          onCreated={({ gl }) => {
+            const canvasEl = gl.domElement;
+            const onContextLost = (e: Event) => {
+              e.preventDefault();
+              console.warn("HeroScene: WebGL context lost handled gracefully.");
+            };
+            const onContextRestored = () => {
+              console.info("HeroScene: WebGL context restored.");
+            };
+            canvasEl.addEventListener('webglcontextlost', onContextLost, false);
+            canvasEl.addEventListener('webglcontextrestored', onContextRestored, false);
+          }}
+        >
+          <ambientLight intensity={0.4} />
+          
+          {/* Soft neon cyan light source */}
+          <pointLight position={[-10, 8, 5]} intensity={1.5} color="#06b6d4" />
+          
+          {/* Soft neon purple light source */}
+          <pointLight position={[10, -8, 5]} intensity={2.2} color="#8b5cf6" />
+          
+          {/* Key spotlight pointing at center AI */}
+          <spotLight position={[0, 12, 10]} intensity={1.5} angle={0.6} penumbra={1} color="#ffffff" />
 
-        <group>
-          {/* Main Interviewer Core */}
-          <AIInterviewerOrb />
+          <group>
+            {/* Main Interviewer Core */}
+            <AIInterviewerOrb />
 
-          {/* Holographic Concentric Rings */}
-          <HolographicRings />
+            {/* Holographic Concentric Rings */}
+            <HolographicRings />
 
-          {/* Surrounding floating geometries */}
-          <FloatingGeometry type="cube" position={[-3.5, 1.2, 2]} color="#06b6d4" />
-          <FloatingGeometry type="torus" position={[3.2, 3.8, 1]} color="#8b5cf6" />
-          <FloatingGeometry type="octahedron" position={[4.0, -1.8, 2]} color="#3b82f6" />
-          <FloatingGeometry type="cube" position={[-3.0, -3.8, -2]} color="#6366f1" />
+            {/* Surrounding floating geometries */}
+            <FloatingGeometry type="cube" position={[-3.5, 1.2, 2]} color="#06b6d4" />
+            <FloatingGeometry type="torus" position={[3.2, 3.8, 1]} color="#8b5cf6" />
+            <FloatingGeometry type="octahedron" position={[4.0, -1.8, 2]} color="#3b82f6" />
+            <FloatingGeometry type="cube" position={[-3.0, -3.8, -2]} color="#6366f1" />
 
-          {/* Floating interactive HTML bits */}
-          <FloatingCodeSnippets />
+            {/* Floating interactive HTML bits */}
+            <FloatingCodeSnippets />
 
-          {/* Soft floating glow particles */}
-          <ParticleEmitter />
-        </group>
+            {/* Soft floating glow particles */}
+            <ParticleEmitter />
+          </group>
 
-        {/* Parallax mouse movement controller */}
-        <MouseController />
-      </Canvas>
+          {/* Parallax mouse movement controller */}
+          <MouseController />
+        </Canvas>
+      </HeroErrorBoundary>
     </div>
   );
 }

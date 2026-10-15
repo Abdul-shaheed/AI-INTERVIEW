@@ -790,3 +790,145 @@ export const INTERVIEWER_PERSONALITIES: Record<string, InterviewerPersonality> =
     interruptionBehavior: 'Keeps candidate focused on concise answers within target time limits.'
   }
 };
+
+// 6 Core Professional Interview Modes
+export type InterviewTrackMode = 
+  | 'TECHNICAL'
+  | 'CODING'
+  | 'HR_BEHAVIORAL'
+  | 'SYSTEM_DESIGN'
+  | 'FULL_MOCK'
+  | 'RESUME_BASED';
+
+export interface InterviewTrackConfig {
+  id: InterviewTrackMode;
+  name: string;
+  tagline: string;
+  description: string;
+  iconName: string;
+  color: string;
+  defaultMode: 'VOICE' | 'CODING';
+  topics: string[];
+  questionStrategy: string;
+  sampleQuestions: string[];
+}
+
+export const INTERVIEW_TRACK_MODES: Record<InterviewTrackMode, InterviewTrackConfig> = {
+  TECHNICAL: {
+    id: 'TECHNICAL',
+    name: 'Technical Interview',
+    tagline: 'Core CS Fundamentals & Engineering Stack',
+    description: 'Rigorous technical probing across DSA, languages, frameworks, databases, operating systems, and computer networks.',
+    iconName: 'Terminal',
+    color: '#06b6d4',
+    defaultMode: 'VOICE',
+    topics: [
+      'DSA', 'Java', 'Python', 'JavaScript', 'React',
+      'SQL', 'OOP', 'DBMS', 'Operating Systems', 'Computer Networks'
+    ],
+    questionStrategy: 'Deep theoretical and implementation fundamentals, syntax internals, database engines, query optimization, concurrency, and protocols.',
+    sampleQuestions: [
+      'How does Virtual DOM reconciliation and Fiber slice rendering work in React?',
+      'Explain B-Tree indexing in PostgreSQL and how index scans differ from sequential table scans.',
+      'What happens during a TCP three-way handshake and how does TLS 1.3 optimize round trips?'
+    ]
+  },
+  CODING: {
+    id: 'CODING',
+    name: 'Coding Interview',
+    tagline: 'Data Structures, Algorithms & Sandbox Editor',
+    description: 'Hands-on programming problems with interactive code editor, test case execution, edge-case validation, and Big-O complexity analysis.',
+    iconName: 'Code',
+    color: '#10b981',
+    defaultMode: 'CODING',
+    topics: [
+      'Arrays & Strings', 'Hash Maps', 'Two Pointers & Sliding Window',
+      'Trees & Graphs', 'Dynamic Programming', 'Test Cases & Edge Cases', 'Big-O Complexity'
+    ],
+    questionStrategy: 'Algorithmic problem solving inside interactive code editor with runnable test cases and Big-O complexity evaluation.',
+    sampleQuestions: [
+      'Implement an optimal algorithm to find the longest substring without repeating characters in O(N) time.',
+      'Serialize and deserialize a binary tree with boundary edge-case handling.',
+      'Design a Least Recently Used (LRU) Cache with O(1) get and put operations.'
+    ]
+  },
+  HR_BEHAVIORAL: {
+    id: 'HR_BEHAVIORAL',
+    name: 'HR / Behavioral Interview',
+    tagline: 'STAR Framework, Culture Fit & Leadership',
+    description: 'Structured behavioral assessment evaluating communication, team conflict resolution, failure retrospectives, ownership, and career goals.',
+    iconName: 'Users',
+    color: '#f59e0b',
+    defaultMode: 'VOICE',
+    topics: [
+      'Tell Me About Yourself', 'Strengths & Weaknesses', 'Team Conflicts',
+      'Handling Failure', 'Technical Leadership', 'Flagship Projects', 'Career Goals'
+    ],
+    questionStrategy: 'STAR methodology (Situation, Task, Action, Result) evaluating situational leadership, culture fit, collaboration, and ownership.',
+    sampleQuestions: [
+      'Tell me about a time you had a strong technical disagreement with a colleague or lead. How did you resolve it?',
+      'Describe a critical production bug or outage caused by your code. How did you handle the situation and post-mortem?',
+      'Walk me through a situation where you had to deliver a critical project under ambiguous requirements and tight deadlines.'
+    ]
+  },
+  SYSTEM_DESIGN: {
+    id: 'SYSTEM_DESIGN',
+    name: 'System Design Interview',
+    tagline: 'Distributed Architecture, Scalability & Storage',
+    description: 'Architecting high-scale distributed systems covering requirements, capacity estimation, databases, APIs, caching, load balancing, and failover.',
+    iconName: 'Layers',
+    color: '#8b5cf6',
+    defaultMode: 'VOICE',
+    topics: [
+      'Requirements & Capacity Estimation', 'High-Level Architecture', 'Database & Storage Models',
+      'APIs (REST/gRPC/GraphQL)', 'Caching & In-Memory Stores', 'Scalability & Sharding',
+      'Load Balancing & Gateways', 'Fault Tolerance & Resilience'
+    ],
+    questionStrategy: 'Progressive architectural evolution from single host to distributed multi-region scale handling millions of requests with trade-off analysis.',
+    sampleQuestions: [
+      'Design a globally distributed URL shortener (like Bit.ly) handling 500 million links and 100k reads/sec.',
+      'Architect a real-time messaging system like WhatsApp or Slack with message ordering and offline delivery.',
+      'How would you prevent a Cache Stampede when high-traffic Redis keys expire simultaneously during a flash sale?'
+    ]
+  },
+  FULL_MOCK: {
+    id: 'FULL_MOCK',
+    name: 'Full Mock Interview',
+    tagline: 'Comprehensive End-to-End Simulation',
+    description: 'Full FAANG/Unicorn loop simulation seamlessly blending candidate introduction, technical core, coding challenge, system design, and behavioral questions.',
+    iconName: 'Award',
+    color: '#ec4899',
+    defaultMode: 'VOICE',
+    topics: [
+      'Candidate Background', 'Technical Fundamentals', 'Algorithmic Problem',
+      'System Architecture', 'STAR Behavioral'
+    ],
+    questionStrategy: 'Full on-site loop simulation seamlessly mixing technical fundamentals, algorithmic coding, architectural scaling, and behavioral leadership.',
+    sampleQuestions: [
+      'Introduction & Flagship Project Architecture walkthrough.',
+      'Algorithmic data structure design & complexity analysis.',
+      'System scaling and database partitioning scenario.',
+      'STAR behavioral question on cross-functional engineering conflict.'
+    ]
+  },
+  RESUME_BASED: {
+    id: 'RESUME_BASED',
+    name: 'Resume-Based Interview',
+    tagline: 'Deep Dive into Candidate Projects & Stack',
+    description: 'Direct, focused verification of your actual projects, claimed tech stack, architectural tradeoffs, and quantifiable achievements without generic fluff.',
+    iconName: 'FileText',
+    color: '#3b82f6',
+    defaultMode: 'VOICE',
+    topics: [
+      'Flagship Projects Breakdown', 'Technology Stack Rationale', 'Individual Contribution',
+      'Testing & CI/CD Pipeline', 'Production Roadblocks', 'Quantifiable Impact'
+    ],
+    questionStrategy: 'Direct verification and probing of candidate actual resume items, claimed technologies, and production projects without inventing candidate experience.',
+    sampleQuestions: [
+      'In your flagship project, what architectural tradeoffs drove your decision to choose this specific database?',
+      'Walk me through the hardest technical bottleneck you personally debugged and solved in your recent role.',
+      'How did you structure unit and integration tests to ensure reliable deployments in that project?'
+    ]
+  }
+};
+

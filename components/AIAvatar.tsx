@@ -1,12 +1,18 @@
 import React, { useEffect, useRef } from 'react';
 
-interface AIAvatarProps {
+export interface AIAvatarProps {
   isSpeaking: boolean;
-  isListening: boolean;
-  isThinking: boolean;
+  isListening?: boolean;
+  isThinking?: boolean;
+  interviewerName?: string;
 }
 
-function AIAvatarComponent({ isSpeaking, isListening, isThinking }: AIAvatarProps) {
+function AIAvatarComponent({ 
+  isSpeaking, 
+  isListening = false, 
+  isThinking = false, 
+  interviewerName 
+}: AIAvatarProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   
   // Sync props to refs to avoid restarting the canvas loop and resource allocation on state changes
@@ -54,24 +60,29 @@ function AIAvatarComponent({ isSpeaking, isListening, isThinking }: AIAvatarProp
     return () => cancelAnimationFrame(animId);
   }, []);
 
-  // Random blink sequence
+  // Random blink sequence with leak-free cleanup
   useEffect(() => {
+    let isMounted = true;
+    let unblinkTimer: NodeJS.Timeout | null = null;
+
     const triggerBlink = () => {
+      if (!isMounted) return;
       isBlinkingRef.current = true;
-      const unblinkTimer = setTimeout(() => {
-        isBlinkingRef.current = false;
+      if (unblinkTimer) clearTimeout(unblinkTimer);
+      unblinkTimer = setTimeout(() => {
+        if (isMounted) isBlinkingRef.current = false;
       }, 140);
       
       const nextBlink = 2500 + Math.random() * 4500;
       blinkTimerRef.current = setTimeout(triggerBlink, nextBlink);
-
-      return () => clearTimeout(unblinkTimer);
     };
 
-    const cleanupBlink = triggerBlink();
+    triggerBlink();
+
     return () => {
+      isMounted = false;
       if (blinkTimerRef.current) clearTimeout(blinkTimerRef.current);
-      if (cleanupBlink) cleanupBlink();
+      if (unblinkTimer) clearTimeout(unblinkTimer);
     };
   }, []);
 

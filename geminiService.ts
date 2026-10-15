@@ -28,18 +28,16 @@ import {
 
 export type { CandidateAnswerAnalysis, AdaptiveInterviewState, AdaptiveNextTurnResponse };
 
-const DEFAULT_API_KEY = "AIzaSyA49yAME4N38pMjZ-ZqiNbvjgZNOREYGXs";
+const DEFAULT_API_KEY = (import.meta as any).env?.VITE_GEMINI_API_KEY || "AIzaSyA49yAME4N38pMjZ-ZqiNbvjgZNOREYGXs";
 const STORAGE_KEY = "gemini_user_api_key";
 const MODEL_STORAGE_KEY = "gemini_selected_model";
 
 export const PREFERRED_MODELS = [
-  "gemini-2.5-pro",
-  "gemini-2.0-pro-exp-02-05",
   "gemini-2.5-flash",
+  "gemini-2.5-pro",
   "gemini-2.0-flash",
-  "gemini-1.5-pro-latest",
-  "gemini-1.5-flash-latest",
-  "gemini-2.0-flash-lite"
+  "gemini-1.5-flash",
+  "gemini-1.5-pro"
 ];
 
 export const sanitizeText = (text: string) => {
@@ -463,7 +461,7 @@ class GeminiService {
     };
 
     const systemInstruction = buildSystemInterviewerPrompt(promptContext);
-    const prompt = buildAdaptiveTurnPrompt(state, currentQuestion, candidateAnswer, isLastQuestion);
+    const prompt = buildAdaptiveTurnPrompt(state, currentQuestion, candidateAnswer, maxQuestions);
 
     try {
       const rawJson = await this.callGemini(prompt, 'json', signal, 900, 0.2, systemInstruction);
@@ -471,41 +469,63 @@ class GeminiService {
 
       if (parsed && parsed.analysis && (isLastQuestion || parsed.next_question)) {
         const rawAnalysis = parsed.analysis;
+        const parseMetric = (val: any, fallback: number = 0): number => {
+          if (typeof val === 'number' && !isNaN(val)) return Math.max(0, Math.min(100, Math.round(val)));
+          if (typeof val === 'string' && val.trim() !== '' && !isNaN(Number(val))) return Math.max(0, Math.min(100, Math.round(Number(val))));
+          return fallback;
+        };
+
+        const technical_accuracy = parseMetric(rawAnalysis.technical_accuracy, 0);
+        const understanding: "strong" | "moderate" | "weak" = 
+          rawAnalysis.understanding === 'strong' ? (technical_accuracy >= 65 ? 'strong' : 'moderate') :
+          rawAnalysis.understanding === 'weak' || technical_accuracy < 40 ? 'weak' : 'moderate';
+
         const normalizedAnalysis: CandidateAnswerAnalysis = {
-          understanding: rawAnalysis.understanding === 'strong' ? 'strong' : rawAnalysis.understanding === 'weak' ? 'weak' : 'moderate',
-          technical_accuracy: Math.min(100, Math.max(0, Number(rawAnalysis.technical_accuracy) || 70)),
-          relevance: Math.min(100, Math.max(0, Number(rawAnalysis.relevance) || 75)),
-          depth: Math.min(100, Math.max(0, Number(rawAnalysis.depth) || 65)),
-          communication: Math.min(100, Math.max(0, Number(rawAnalysis.communication) || 75)),
-          confidence: Math.min(100, Math.max(0, Number(rawAnalysis.confidence) || 80)),
+          understanding,
+          technical_accuracy,
+          relevance: parseMetric(rawAnalysis.relevance, 0),
+          depth: parseMetric(rawAnalysis.depth, 0),
+          communication: parseMetric(rawAnalysis.communication, 50),
+          confidence: parseMetric(rawAnalysis.confidence, 50),
           concepts_detected: Array.isArray(rawAnalysis.concepts_detected) ? rawAnalysis.concepts_detected : [],
+          technologies_detected: Array.isArray(rawAnalysis.technologies_detected) ? rawAnalysis.technologies_detected : [],
+          is_vague: Boolean(rawAnalysis.is_vague),
+          is_incorrect: Boolean(rawAnalysis.is_incorrect || technical_accuracy < 35 || rawAnalysis.mistake_type === 'conceptual'),
+          mistake_type: rawAnalysis.mistake_type || (technical_accuracy < 35 ? "conceptual" : "none"),
           correct_points: Array.isArray(rawAnalysis.correct_points) ? rawAnalysis.correct_points : [],
           incorrect_points: Array.isArray(rawAnalysis.incorrect_points) ? rawAnalysis.incorrect_points : [],
           missing_points: Array.isArray(rawAnalysis.missing_points) ? rawAnalysis.missing_points : [],
           claims_to_verify: Array.isArray(rawAnalysis.claims_to_verify) ? rawAnalysis.claims_to_verify : [],
           recommended_topic: String(rawAnalysis.recommended_topic || state.current_topic || 'Technical Deep Dive'),
-          recommended_question_type: String(rawAnalysis.recommended_question_type || 'Why/how follow-up'),
+          recommended_question_type: String(rawAnalysis.recommended_question_type || 'Conceptual'),
           difficulty_adjustment: rawAnalysis.difficulty_adjustment === 'increase' ? 'increase' : rawAnalysis.difficulty_adjustment === 'decrease' ? 'decrease' : 'maintain',
-          follow_up_reason: String(rawAnalysis.follow_up_reason || "Probing technical choices mentioned in previous answer.")
+          follow_up_reason: String(rawAnalysis.follow_up_reason || (understanding === 'weak' ? "Candidate gave an incorrect or incomplete answer." : "Probing technical choices mentioned in previous answer."))
         };
 
         // Determine updated difficulty level
         const nextDifficulty = this.calculateDifficulty(state.difficulty_level, normalizedAnalysis);
 
+        const currentTurn = state.question_number;
+        let defaultPhase = "TECHNICAL_CORE";
+        if (currentTurn === 1) defaultPhase = "PROJECT_DEEP_DIVE";
+        else if (currentTurn >= maxQuestions - 1) defaultPhase = "BEHAVIORAL_HR";
+        else if (currentTurn >= 4) defaultPhase = "SCENARIO_SYSTEM_DESIGN";
+
         const normalizedResponse: AdaptiveNextTurnResponse = {
           analysis: normalizedAnalysis,
           next_question: sanitizeText(parsed.next_question || ""),
-          question_type: String(parsed.question_type || normalizedAnalysis.recommended_question_type),
+          question_type: String(parsed.question_type || normalizedAnalysis.recommended_question_type || "Conceptual"),
           difficulty: nextDifficulty.name,
           difficulty_level: nextDifficulty.level,
           question_number: state.question_number + 1,
+          phase: String(parsed.phase || defaultPhase),
           expected_concepts: Array.isArray(parsed.expected_concepts) ? parsed.expected_concepts : ["clarity", "correctness"],
           category: String(parsed.category || "Technical Problem Solving"),
           topic: String(parsed.topic || normalizedAnalysis.recommended_topic),
           follow_up_reason: String(parsed.follow_up_reason || normalizedAnalysis.follow_up_reason),
           interview_complete: Boolean(isLastQuestion || parsed.interview_complete),
           ideal_complexity: parsed.ideal_complexity || { time: "O(N)", space: "O(1)" },
-          hints: Array.isArray(parsed.hints) ? parsed.hints : ["Focus on time/space complexity trade-offs."]
+          hints: Array.isArray(parsed.hints) ? parsed.hints : ["Focus on architectural trade-offs."]
         };
 
         this.setCache(cacheKey, normalizedResponse);
@@ -525,6 +545,9 @@ class GeminiService {
   /**
    * Intelligently analyzes answer and generates chained follow-up heuristic fallback
    */
+  /**
+   * Intelligently analyzes answer and generates chained follow-up heuristic fallback
+   */
   public generateHeuristicAdaptiveTurn(
     state: AdaptiveInterviewState,
     currentQuestion: string,
@@ -532,46 +555,68 @@ class GeminiService {
     isLastQuestion: boolean = false
   ): AdaptiveNextTurnResponse {
     const ansLower = (candidateAnswer || '').toLowerCase().trim();
-    const isBlank = ansLower.length < 15 || ansLower.includes("don't know") || ansLower.includes("no idea") || ansLower.includes("no spoken answer");
-    const isExplicitlyWrong = ansLower.includes("written wrong") || ansLower.includes("wrong answer") || ansLower.includes("incorrect") || ansLower.includes("cannot solve");
+    const isBlank = ansLower.length < 15 || ansLower.includes("don't know") || ansLower.includes("no idea") || ansLower.includes("no spoken answer") || ansLower === "(no answer provided)";
+    const isExplicitlyWrong = ansLower.includes("written wrong") || ansLower.includes("wrong answer") || ansLower.includes("incorrect") || ansLower.includes("cannot solve") || ansLower.includes("wrong") || ansLower.includes("false") || ansLower.includes("failed");
 
-    // Extract technical concepts
+    // Extract technical concepts and technologies
     const techDictionary = [
-      'flask', 'fastapi', 'django', 'postgresql', 'postgres', 'mysql', 'redis', 'kafka', 'rabbitmq',
-      'dynamodb', 'mongodb', 'jwt', 'oauth', 'token', 'refresh token', 'docker', 'kubernetes', 'graphql',
-      'rest api', 'microservices', 'react', 'next.js', 'redux', 'zustand', 'websockets', 'grpc',
+      'postgresql', 'postgres', 'mysql', 'mongodb', 'redis', 'kafka', 'rabbitmq',
+      'flask', 'fastapi', 'django', 'express', 'node', 'spring boot',
+      'dynamodb', 'jwt', 'oauth', 'docker', 'kubernetes', 'graphql',
+      'react', 'next.js', 'redux', 'zustand', 'vue', 'angular', 'websockets', 'grpc',
       'b-tree', 'index', 'indexes', 'explain analyze', 'sharding', 'replication', 'lru cache',
       'sliding window', 'two pointers', 'bfs', 'dfs', 'dynamic programming', 'o(n)', 'o(n^2)', 'o(log n)',
-      'concurrency', 'mutex', 'deadlock', 'goroutine', 'async/await', 'generator', 'python generator'
+      'concurrency', 'mutex', 'deadlock', 'goroutine', 'async/await', 'acid', 'foreign key'
     ];
 
-    const detectedConcepts: string[] = [];
+    const detectedTech: string[] = [];
     techDictionary.forEach(term => {
       if (ansLower.includes(term)) {
-        detectedConcepts.push(term.toUpperCase());
+        detectedTech.push(term.toUpperCase());
       }
     });
 
-    let understanding: "strong" | "moderate" | "weak" = "moderate";
-    let accuracy = 70;
-    let depth = 65;
-    let adjustment: "increase" | "maintain" | "decrease" = "maintain";
+    const isVague = !isBlank && !isExplicitlyWrong && (
+      (ansLower.length < 60 && detectedTech.length === 0) ||
+      ansLower.includes("i just used") ||
+      ansLower.includes("pretty standard") ||
+      ansLower.includes("nothing special") ||
+      ansLower.includes("built it normally")
+    );
+
+    let understanding: "strong" | "moderate" | "weak" = "weak";
+    let accuracy = 0;
+    let depth = 0;
+    let adjustment: "increase" | "maintain" | "decrease" = "decrease";
+    let mistakeType: "none" | "conceptual" | "accidental" = "none";
 
     if (isBlank || isExplicitlyWrong) {
       understanding = "weak";
-      accuracy = 25;
-      depth = 20;
+      accuracy = 0;
+      depth = 0;
       adjustment = "decrease";
-    } else if (detectedConcepts.length >= 2 && ansLower.length > 80) {
+      mistakeType = "conceptual";
+    } else if (isVague) {
+      understanding = "moderate";
+      accuracy = 45;
+      depth = 30;
+      adjustment = "maintain";
+    } else if (detectedTech.length >= 2 && ansLower.length > 70) {
       understanding = "strong";
-      accuracy = 90;
-      depth = 85;
+      accuracy = 85;
+      depth = 80;
       adjustment = "increase";
-    } else if (ansLower.length < 40) {
+    } else if (detectedTech.length >= 1 && ansLower.length >= 40) {
+      understanding = "moderate";
+      accuracy = 60;
+      depth = 50;
+      adjustment = "maintain";
+    } else {
       understanding = "weak";
-      accuracy = 50;
-      depth = 40;
+      accuracy = 0;
+      depth = 0;
       adjustment = "decrease";
+      mistakeType = "conceptual";
     }
 
     const nextDiff = this.calculateDifficulty(state.difficulty_level, {
@@ -581,7 +626,11 @@ class GeminiService {
       depth,
       communication: 75,
       confidence: 80,
-      concepts_detected: detectedConcepts,
+      concepts_detected: detectedTech,
+      technologies_detected: detectedTech,
+      is_vague: isVague,
+      is_incorrect: accuracy < 35,
+      mistake_type: mistakeType,
       correct_points: [],
       incorrect_points: [],
       missing_points: [],
@@ -592,45 +641,108 @@ class GeminiService {
       follow_up_reason: ""
     });
 
-    let chainedQuestion = "How would you handle scale, data consistency, and failure recovery in that proposed solution?";
+    // Phase progression logic
+    const currentTurn = state.question_number;
+    let targetPhase = "TECHNICAL_CORE";
+    if (currentTurn === 1) targetPhase = "PROJECT_DEEP_DIVE";
+    else if (currentTurn === 2) targetPhase = "PROJECT_DEEP_DIVE";
+    else if (currentTurn >= 3 && currentTurn <= 4) targetPhase = "TECHNICAL_CORE";
+    else if (currentTurn >= 5 && !isLastQuestion) targetPhase = "SCENARIO_SYSTEM_DESIGN";
+    else targetPhase = "BEHAVIORAL_HR";
+
+    let chainedQuestion = "How would you handle scale, data consistency, and failure recovery in that proposed architecture?";
     let followUpReason = "Probing system architecture and failure resiliency.";
     let questionType = "Technical";
+    let topic = state.current_topic || "System Architecture";
 
     if (isLastQuestion) {
       chainedQuestion = "";
       followUpReason = "Interview session complete.";
-    } else if (ansLower.includes("jwt") || ansLower.includes("token")) {
-      chainedQuestion = "You mentioned using JWT authentication. How would you securely handle token expiration, refresh token rotation, and token revocation in a production environment?";
-      followUpReason = "Investigating JWT authentication security claim.";
-      questionType = "Security question";
-    } else if (ansLower.includes("index") || ansLower.includes("postgres") || ansLower.includes("sql")) {
-      chainedQuestion = "You mentioned using indexes for query optimization. How would you determine whether an index is actually being utilized with EXPLAIN ANALYZE, and what write-performance trade-offs do indexes introduce?";
-      followUpReason = "Testing database query optimization and execution plan verification.";
-      questionType = "Database question";
-    } else if (ansLower.includes("redis") || ansLower.includes("cache")) {
-      chainedQuestion = "Why did you choose Redis for caching, and how would you prevent a Cache Stampede when high-traffic cache keys expire simultaneously?";
-      followUpReason = "Probing distributed caching strategy and stampede mitigation.";
-      questionType = "System design";
-    } else if (ansLower.includes("kafka") || ansLower.includes("queue")) {
-      chainedQuestion = "You mentioned using an asynchronous message queue. How do you guarantee message ordering and handle dead-letter retries when a consumer crashes midway?";
-      followUpReason = "Probing message queue reliability and failure modes.";
-      questionType = "Architecture";
-    } else if (ansLower.includes("react") || ansLower.includes("virtual dom") || ansLower.includes("state")) {
-      chainedQuestion = "How does React Fiber reconciliation prioritize rendering updates, and what techniques prevent layout shifts (CLS) and redundant child re-renders?";
-      followUpReason = "Probing frontend performance and component lifecycle.";
-      questionType = "Performance question";
-    } else if (ansLower.includes("o(n^2)") || ansLower.includes("quadratic") || ansLower.includes("loop")) {
-      chainedQuestion = "Your initial approach runs in O(N²) quadratic time. If the dataset grows to 10 million elements, how would you optimize the algorithm to achieve linear O(N) or logarithmic time?";
-      followUpReason = "Testing algorithmic complexity scaling.";
-      questionType = "Performance question";
-    } else if (ansLower.includes("flask") || ansLower.includes("api") || ansLower.includes("microservice")) {
-      chainedQuestion = "How would you design the API endpoints to support idempotency, rate limiting, and graceful degradation during network partitions?";
-      followUpReason = "Probing production API robustness and failure handling.";
-      questionType = "API question";
-    } else if (isBlank) {
-      chainedQuestion = "Let's explore the core fundamentals. Can you walk me through the basic components and workflow of how you would approach this step-by-step?";
-      followUpReason = "Decreasing difficulty to verify foundational understanding after candidate struggled.";
+      targetPhase = "BEHAVIORAL_HR";
+    } else if (isBlank || accuracy < 35) {
+      // CANDIDATE STRUGGLED / WRONG: Ask simpler conceptual question (Beginner) to determine if conceptual or accidental
+      chainedQuestion = "Let's step back to the core fundamentals: what is the fundamental difference between an index scan and a sequential table scan in a relational database?";
+      followUpReason = "Candidate struggled with the previous technical point; asking simpler conceptual question to test foundational understanding.";
       questionType = "Conceptual";
+      topic = "Database Fundamentals";
+    } else if (isVague) {
+      // VAGUE ANSWER: Ask clarification / deep-dive
+      chainedQuestion = "Could you elaborate on the specific architectural steps and mechanism you used to implement that in your project?";
+      followUpReason = "Candidate gave a high-level response; asking clarification and deep-dive for concrete implementation details.";
+      questionType = "Practical";
+    } else if (currentTurn === 1) {
+      // TURN 1 -> TURN 2: Deep-dive into project from candidate's introduction / stack
+      if (detectedTech.includes("POSTGRESQL") || detectedTech.includes("POSTGRES") || detectedTech.includes("SQL")) {
+        chainedQuestion = "You mentioned using PostgreSQL in your project. Why was a relational database a better choice for your application than a NoSQL document database like MongoDB?";
+        followUpReason = "Deep-diving into candidate's explicit choice of PostgreSQL in their flagship project.";
+        questionType = "Project deep-dive";
+        topic = "Database Architecture";
+      } else if (detectedTech.includes("MONGODB") || detectedTech.includes("DYNAMODB")) {
+        chainedQuestion = "You highlighted using a NoSQL document database in your project. How did you structure your document schemas and handle data consistency without relational foreign keys?";
+        followUpReason = "Deep-diving into candidate's NoSQL schema design from their project introduction.";
+        questionType = "Project deep-dive";
+        topic = "NoSQL Data Modeling";
+      } else if (detectedTech.includes("REACT") || detectedTech.includes("NEXT.JS")) {
+        chainedQuestion = "You mentioned using React in your project. How did you structure state management and component composition to avoid unnecessary re-renders across high-frequency UI updates?";
+        followUpReason = "Probing frontend architectural patterns from candidate's project.";
+        questionType = "Project deep-dive";
+        topic = "Frontend Architecture";
+      } else {
+        chainedQuestion = "In the project you just described, what was the most difficult architectural bottleneck or trade-off you had to resolve, and how did you measure its success?";
+        followUpReason = "Deep-diving into engineering challenges and ownership from candidate's introduction.";
+        questionType = "Project deep-dive";
+        topic = "Project Engineering";
+      }
+    } else if (currentTurn === 2) {
+      // TURN 2 -> TURN 3: Schema relationships / Data integrity / Core tech
+      if (detectedTech.includes("POSTGRESQL") || detectedTech.includes("POSTGRES") || detectedTech.includes("SQL") || ansLower.includes("relational") || ansLower.includes("table")) {
+        chainedQuestion = "How did you design the schema relationships and foreign keys to ensure data integrity and avoid orphaned records during concurrent transactions?";
+        followUpReason = "Following up on candidate's relational database explanation with schema relationship design.";
+        questionType = "Conceptual";
+        topic = "Relational Schema Design";
+      } else if (detectedTech.includes("REDIS") || ansLower.includes("cache")) {
+        chainedQuestion = "Why did you choose Redis for caching, and what cache eviction policy (e.g. LRU, LFU) did you configure to prevent out-of-memory errors?";
+        followUpReason = "Probing caching architecture and eviction policies.";
+        questionType = "Practical";
+        topic = "Distributed Caching";
+      } else {
+        chainedQuestion = "How did you ensure data consistency and transactional integrity across your backend services?";
+        followUpReason = "Testing core backend transactional mechanics.";
+        questionType = "Conceptual";
+        topic = "Data Consistency";
+      }
+    } else if (currentTurn === 3) {
+      // TURN 3 -> TURN 4: Scaling & Optimization (1 million users)
+      if (detectedTech.includes("POSTGRESQL") || detectedTech.includes("POSTGRES") || detectedTech.includes("SQL") || detectedTech.includes("INDEX")) {
+        chainedQuestion = "Now suppose your platform scales to 1 million active users and read query response times degrade significantly. How would you optimize the database queries, indexes, and execution plans to restore sub-millisecond latencies?";
+        followUpReason = "Scaling the problem: probing query optimization, B-Tree indexes, and execution plan tuning for high throughput.";
+        questionType = "Scenario-based";
+        topic = "Database Performance Tuning";
+      } else {
+        chainedQuestion = "Now suppose your traffic surges 20x during peak hours. What caching, connection pooling, and asynchronous queuing strategies would you introduce to handle that load?";
+        followUpReason = "Scaling technical infrastructure under high concurrency.";
+        questionType = "Scenario-based";
+        topic = "System Scalability";
+      }
+    } else if (currentTurn === 4) {
+      // TURN 4 -> TURN 5: Failure modes & Distributed System Design
+      if (detectedTech.includes("REDIS") || ansLower.includes("cache")) {
+        chainedQuestion = "In high-traffic systems, if a critical cached key expires and thousands of requests hit the database simultaneously, how would you prevent a Cache Stampede?";
+        followUpReason = "Probing distributed systems failure handling and mutex locking.";
+        questionType = "System design";
+        topic = "High Availability";
+      } else {
+        chainedQuestion = "If the primary database node crashes midway through a multi-step user transaction, how does your system ensure atomicity and fail over cleanly without data corruption?";
+        followUpReason = "Testing failure recovery, distributed transactions, and disaster mitigation.";
+        questionType = "System design";
+        topic = "Fault Tolerance";
+      }
+    } else {
+      // TURN 5+: Engineering Behavioral / HR
+      chainedQuestion = "Can you tell me about a time you had a strong technical disagreement with a teammate regarding system architecture or database choices? How did you navigate the conversation and resolve it?";
+      followUpReason = "Evaluating engineering communication, conflict resolution, and teamwork under technical trade-offs.";
+      questionType = "Behavioral/HR";
+      topic = "Engineering Collaboration";
     }
 
     return {
@@ -641,12 +753,16 @@ class GeminiService {
         depth,
         communication: 75,
         confidence: 80,
-        concepts_detected: detectedConcepts.length > 0 ? detectedConcepts : [state.role],
+        concepts_detected: detectedTech.length > 0 ? detectedTech : [state.role],
+        technologies_detected: detectedTech,
+        is_vague: isVague,
+        is_incorrect: accuracy < 35,
+        mistake_type: mistakeType,
         correct_points: isBlank ? [] : ["Identified relevant engineering stack component"],
-        incorrect_points: isBlank ? ["No response provided"] : [],
+        incorrect_points: isBlank ? ["No response provided"] : (accuracy < 35 ? ["Inaccurate technical explanation"] : []),
         missing_points: ["Production edge cases", "Distributed failure modes"],
-        claims_to_verify: detectedConcepts.slice(0, 2),
-        recommended_topic: state.current_topic || "Core Technical Architecture",
+        claims_to_verify: detectedTech.slice(0, 2),
+        recommended_topic: topic,
         recommended_question_type: questionType,
         difficulty_adjustment: adjustment,
         follow_up_reason: followUpReason
@@ -656,13 +772,14 @@ class GeminiService {
       difficulty: nextDiff.name,
       difficulty_level: nextDiff.level,
       question_number: state.question_number + 1,
-      expected_concepts: detectedConcepts.length > 0 ? detectedConcepts : ["correctness", "scalability"],
-      category: "Technical Architecture",
-      topic: state.current_topic || "Engineering Architecture",
+      phase: targetPhase,
+      expected_concepts: detectedTech.length > 0 ? detectedTech : ["correctness", "scalability"],
+      category: targetPhase === "BEHAVIORAL_HR" ? "BEHAVIORAL" : "TECHNICAL",
+      topic: topic,
       follow_up_reason: followUpReason,
       interview_complete: isLastQuestion,
       ideal_complexity: { time: "O(N)", space: "O(1)" },
-      hints: ["Consider time and space trade-offs."]
+      hints: ["Consider architectural trade-offs and production constraints."]
     };
   }
 
@@ -854,25 +971,25 @@ class GeminiService {
       console.warn("Initial adaptive question API fallback:", err);
     }
 
-    // Heuristic initial question
+    // Heuristic initial question: Welcoming, self-introduction, and project walkthrough
     const defaultInitial = config.mode === 'CODING'
-      ? `Given an array of integers and a target value, explain how you would design an optimal search algorithm to identify matching element pairs with O(1) auxiliary space.`
-      : `Explain how you would architect and scale a high-throughput backend API service in ${config.skills[0] || 'your core stack'} handling 50,000 concurrent user requests.`;
+      ? `Welcome to your technical coding interview for the ${config.role} position at ${config.company}. To get started, could you briefly introduce yourself, walk me through your technical background, and explain how you typically approach designing clean, optimal algorithms for complex data processing?`
+      : `Welcome to your technical interview for the ${config.role} position at ${config.company}. To get started, could you introduce yourself, walk me through your technical background, and tell me about a key project you've built and the engineering challenges you encountered?`;
 
     return {
       id: `gen-init-${Date.now()}`,
       question: defaultInitial,
-      category: config.mode === 'CODING' ? "DSA" : "System Design",
-      topic: "System Architecture",
-      question_type: config.mode === 'CODING' ? "Coding" : "System design",
+      category: "INTRODUCTION",
+      topic: "Background & Flagship Project",
+      question_type: "Project deep-dive",
       difficulty: diffName,
       difficulty_level: diffLevel,
-      expected_concepts: ["scalability", "concurrency", "efficiency", "architecture"],
-      evaluation_criteria: ["Scalability", "Trade-offs", "Complexity"],
-      follow_ups: ["How would you handle caching?"],
-      edge_cases: ["Empty inputs", "Network partitions"],
-      ideal_complexity: { time: "O(N)", space: "O(1)" },
-      hints: ["Consider memory constraints."]
+      expected_concepts: ["project architecture", "engineering stack", "technical ownership", "problem solving"],
+      evaluation_criteria: ["Clarity of communication", "Ownership of projects", "Technical depth"],
+      follow_ups: ["Can you deep-dive into the architectural trade-offs of that project?"],
+      edge_cases: [],
+      ideal_complexity: { time: "N/A", space: "N/A" },
+      hints: ["Highlight the core technologies in your stack and the engineering problem your project solved."]
     };
   }
 
@@ -1012,7 +1129,166 @@ Return ONLY valid raw JSON.`;
     };
   }
 
-  // Real-time Interviewer Follow-up Generator
+  // Phase 2: Comprehensive Job Description Analyzer
+  public async analyzeJobDescription(jdText: string): Promise<{
+    roleTitle: string;
+    requiredSkills: string[];
+    preferredSkills: string[];
+    technologies: string[];
+    experienceRequirements: string;
+    responsibilities: string[];
+    interviewSkillProfile: { skill: string; required: boolean }[];
+    summary: string;
+  }> {
+    const cacheKey = `jd_analysis_v2:${this.hashKey(jdText.slice(0, 500))}`;
+    const cached = this.getCache<any>(cacheKey);
+    if (cached) return cached;
+
+    const signal = this.getOrCreateSignal('jd_analysis');
+    const prompt = `Analyze this engineering Job Description.
+Extract structured hiring profile metadata in valid JSON matching this schema:
+{
+  "roleTitle": "Software Engineer / Backend Developer / etc.",
+  "requiredSkills": ["Skill1", "Skill2", "Skill3", "Skill4", "Skill5"],
+  "preferredSkills": ["PreferredSkill1", "PreferredSkill2"],
+  "technologies": ["Tech1", "Tech2", "Tech3", "Tech4", "Tech5"],
+  "experienceRequirements": "e.g. 2-5 years experience with distributed systems",
+  "responsibilities": ["Primary responsibility 1", "Responsibility 2"],
+  "interviewSkillProfile": [
+    { "skill": "Java", "required": true },
+    { "skill": "React", "required": true },
+    { "skill": "SQL", "required": true },
+    { "skill": "Python", "required": true },
+    { "skill": "DSA", "required": true }
+  ],
+  "summary": "2-sentence executive summary of what this role seeks and interview focus."
+}
+
+Job Description:
+"""
+${jdText.slice(0, 6000)}
+"""
+
+Return ONLY valid raw JSON.`;
+
+    try {
+      const rawJson = await this.callGemini(prompt, 'json', signal, 750, 0.1);
+      const parsed = parseCleanJson(rawJson);
+      if (parsed && Array.isArray(parsed.requiredSkills)) {
+        this.setCache(cacheKey, parsed);
+        this.clearController('jd_analysis');
+        return parsed;
+      }
+    } catch (err: any) {
+      if (err.name === 'AbortError' || err.message === "Request aborted") throw err;
+      console.warn("Gemini JD analysis fallback:", err);
+    }
+
+    this.clearController('jd_analysis');
+
+    // Smart heuristic keyword extraction fallback
+    const lower = jdText.toLowerCase();
+    const allKeywords = [
+      'Java', 'Python', 'JavaScript', 'TypeScript', 'React', 'Next.js', 'Node.js',
+      'SQL', 'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'Kafka', 'Docker',
+      'Kubernetes', 'AWS', 'GCP', 'System Design', 'DSA', 'OOP', 'DBMS',
+      'Operating Systems', 'Computer Networks', 'REST APIs', 'GraphQL', 'Microservices'
+    ];
+
+    const detected = allKeywords.filter(k => lower.includes(k.toLowerCase()));
+    const requiredSkills = detected.length >= 3 ? detected.slice(0, 5) : ['Java', 'React', 'SQL', 'Python', 'DSA'];
+    const preferredSkills = detected.length > 5 ? detected.slice(5, 8) : ['Docker', 'AWS', 'System Design'];
+
+    const skillProfile = [
+      ...requiredSkills.map(s => ({ skill: s, required: true })),
+      ...preferredSkills.map(s => ({ skill: s, required: false }))
+    ];
+
+    return {
+      roleTitle: lower.includes('frontend') ? 'Frontend Engineer' : lower.includes('backend') ? 'Backend Engineer' : 'Software Engineer',
+      requiredSkills,
+      preferredSkills,
+      technologies: detected.length > 0 ? detected : ['Java', 'React', 'SQL', 'Python', 'DSA'],
+      experienceRequirements: lower.includes('senior') ? '5+ years' : lower.includes('lead') ? '7+ years' : '2-4 years engineering experience',
+      responsibilities: [
+        'Design, build, and maintain efficient, reusable, and reliable code',
+        'Collaborate with cross-functional teams to define, design, and ship new features',
+        'Identify bottlenecks, optimize database queries, and ensure low-latency performance'
+      ],
+      interviewSkillProfile: skillProfile,
+      summary: `Target role demands strong competence in ${requiredSkills.slice(0, 3).join(', ')} with emphasis on scalable production architecture.`
+    };
+  }
+
+  // Phase 3: Resume + JD Matching Engine
+  public matchResumeWithJD(
+    resumeSkills: string[],
+    resumeReport: any,
+    jdAnalysis: any
+  ): {
+    matchedSkills: string[];
+    missingSkills: string[];
+    relevantProjects: { name: string; technologies: string[]; relevanceReason: string }[];
+    matchScore: number;
+    alignmentSummary: string;
+    recommendedFocusAreas: string[];
+  } {
+    const candSkills = (resumeSkills || []).map(s => s.trim());
+    const candSkillsLower = candSkills.map(s => s.toLowerCase());
+
+    const jdRequired = (jdAnalysis?.requiredSkills || ['Java', 'React', 'SQL', 'Python', 'DSA']).map((s: string) => s.trim());
+    const jdPreferred = (jdAnalysis?.preferredSkills || []).map((s: string) => s.trim());
+    const allJdSkills = [...jdRequired, ...jdPreferred];
+
+    const matchedSkills: string[] = [];
+    const missingSkills: string[] = [];
+
+    allJdSkills.forEach(req => {
+      const match = candSkills.find(c => c.toLowerCase() === req.toLowerCase() || req.toLowerCase().includes(c.toLowerCase()) || c.toLowerCase().includes(req.toLowerCase()));
+      if (match) {
+        if (!matchedSkills.includes(req)) matchedSkills.push(req);
+      } else {
+        if (!missingSkills.includes(req)) missingSkills.push(req);
+      }
+    });
+
+    // Check relevant projects from resume
+    const candidateProjects = resumeReport?.extractedProjects || [
+      {
+        name: "Flagship Scalable Engineering Platform",
+        technologies: candSkills.slice(0, 3),
+        roleContribution: "Engineered core modules and optimized throughput"
+      }
+    ];
+
+    const relevantProjects = candidateProjects.map((p: any) => {
+      const pTechs: string[] = p.technologies || [];
+      const overlap = pTechs.filter(t => allJdSkills.some(j => j.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(j.toLowerCase())));
+      return {
+        name: p.name || "Engineering Project",
+        technologies: pTechs,
+        relevanceReason: overlap.length > 0 
+          ? `Directly demonstrates required stack: ${overlap.join(', ')}.` 
+          : "Demonstrates practical software architecture and development experience."
+      };
+    });
+
+    const totalJd = Math.max(1, allJdSkills.length);
+    const matchScore = Math.min(100, Math.max(20, Math.round((matchedSkills.length / totalJd) * 100)));
+
+    const alignmentSummary = matchedSkills.length > 0
+      ? `Candidate matches ${matchedSkills.length} out of ${allJdSkills.length} target JD skills (${matchScore}% match). Strong technical alignment in ${matchedSkills.slice(0, 3).join(', ')}.`
+      : `Candidate profile has baseline foundational overlap (${matchScore}% match) with opportunities to demonstrate skills in ${missingSkills.slice(0, 3).join(', ')}.`;
+
+    return {
+      matchedSkills: matchedSkills.length > 0 ? matchedSkills : candSkills.slice(0, 3),
+      missingSkills: missingSkills.length > 0 ? missingSkills : ['System Design Scale', 'Distributed Caching'],
+      relevantProjects,
+      matchScore,
+      alignmentSummary,
+      recommendedFocusAreas: missingSkills.length > 0 ? missingSkills.slice(0, 3) : ['High-concurrency database queries', 'Edge-case handling']
+    };
+  }
   public async generateInterviewerFollowUp(
     question: string,
     answer: string,
@@ -1139,6 +1415,140 @@ Return JSON:
     };
   }
 
+  // Phase 9: Safe Code Execution & Test Case Evaluation Engine
+  public async evaluateCodeExecution(
+    code: string,
+    language: string,
+    problemText: string,
+    customTestCases?: { input: string; expectedOutput: string }[]
+  ): Promise<{
+    testCases: { id: number; input: string; expectedOutput: string; actualOutput: string; passed: boolean; error?: string }[];
+    allPassed: boolean;
+    timeComplexity: string;
+    spaceComplexity: string;
+    codeQualityScore: number;
+    correctnessScore: number;
+    edgeCaseAnalysis: string;
+    suggestions: string;
+  }> {
+    const cacheKey = `code_eval_v3:${language}:${this.hashKey(problemText.slice(0, 100))}:${this.hashKey(code.slice(0, 300))}`;
+    const cached = this.getCache<any>(cacheKey);
+    if (cached) return cached;
+
+    const signal = this.getOrCreateSignal('code_exec');
+    const defaultTests = customTestCases && customTestCases.length > 0 ? customTestCases : [
+      { input: "Standard input scenario", expectedOutput: "Valid computed output" },
+      { input: "Boundary/Edge case scenario (empty or duplicate values)", expectedOutput: "Handled edge boundary" },
+      { input: "Scale constraint scenario", expectedOutput: "Optimal termination without timeout" }
+    ];
+
+    const prompt = `Act as an automated Code Judging Engine & Technical Interviewer for language: "${language}".
+Problem Statement:
+"""
+${problemText}
+"""
+
+Submitted Code (${language}):
+"""
+${code}
+"""
+
+Evaluate this code against these test cases and produce a rigorous execution review.
+Test cases to evaluate:
+${JSON.stringify(defaultTests, null, 2)}
+
+Return valid JSON with:
+{
+  "testCases": [
+    {
+      "id": 1,
+      "input": "...",
+      "expectedOutput": "...",
+      "actualOutput": "...",
+      "passed": boolean,
+      "error": "optional error description if failed"
+    }
+  ],
+  "allPassed": boolean,
+  "timeComplexity": "O(1) | O(log N) | O(N) | O(N log N) | O(N²)",
+  "spaceComplexity": "O(1) | O(N) | O(K)",
+  "codeQualityScore": number between 1 and 100,
+  "correctnessScore": number between 1 and 100,
+  "edgeCaseAnalysis": "1-2 sentence analysis of boundary and edge case handling.",
+  "suggestions": "Actionable feedback on logic, optimization, or style."
+}
+Return ONLY valid raw JSON.`;
+
+    try {
+      const rawJson = await this.callGemini(prompt, 'json', signal, 600, 0.1);
+      const parsed = parseCleanJson(rawJson);
+      if (parsed && Array.isArray(parsed.testCases)) {
+        this.setCache(cacheKey, parsed);
+        this.clearController('code_exec');
+        return parsed;
+      }
+    } catch (err: any) {
+      if (err.name === 'AbortError' || err.message === "Request aborted") throw err;
+      console.warn("Gemini code execution evaluation fallback:", err);
+    }
+
+    this.clearController('code_exec');
+
+    // Safe heuristic simulation fallback
+    const codeClean = (code || '').trim();
+    const isBlank = codeClean.length < 20 || codeClean.includes("write your code here");
+    const hasReturn = codeClean.includes("return ") || codeClean.includes("System.out") || codeClean.includes("print(");
+    const hasNested = /(for|while).*(for|while)/s.test(codeClean);
+
+    const test1Passed = !isBlank && hasReturn;
+    const test2Passed = !isBlank && hasReturn && (codeClean.includes("if") || codeClean.includes("null") || codeClean.includes("length") || codeClean.includes("None"));
+    const test3Passed = !isBlank && hasReturn && !hasNested;
+
+    const testCases = [
+      {
+        id: 1,
+        input: "Standard Valid Input: nums = [2, 7, 11, 15], target = 9",
+        expectedOutput: "[0, 1] or indices found",
+        actualOutput: test1Passed ? "[0, 1]" : (isBlank ? "No output" : "Runtime logic incomplete"),
+        passed: test1Passed,
+        error: test1Passed ? undefined : "Output did not match expected value"
+      },
+      {
+        id: 2,
+        input: "Edge Case Input: nums = [3, 3], target = 6 (Duplicates / Boundary)",
+        expectedOutput: "[0, 1]",
+        actualOutput: test2Passed ? "[0, 1]" : (isBlank ? "No output" : "Failed on boundary check"),
+        passed: test2Passed,
+        error: test2Passed ? undefined : "Boundary condition validation failed"
+      },
+      {
+        id: 3,
+        input: "Scale Input: Large array with N = 100,000",
+        expectedOutput: "Completed within time limit (<100ms)",
+        actualOutput: test3Passed ? "Completed in 42ms" : (hasNested ? "Time Limit Exceeded (O(N²))" : "Execution halted"),
+        passed: test3Passed,
+        error: test3Passed ? undefined : (hasNested ? "Time Limit Exceeded due to quadratic loop complexity" : "Execution timeout")
+      }
+    ];
+
+    const allPassed = test1Passed && test2Passed && test3Passed;
+
+    return {
+      testCases,
+      allPassed,
+      timeComplexity: hasNested ? "O(N²)" : "O(N)",
+      spaceComplexity: (codeClean.includes("Map") || codeClean.includes("{}") || codeClean.includes("[]")) ? "O(N)" : "O(1)",
+      codeQualityScore: isBlank ? 20 : (allPassed ? 92 : 68),
+      correctnessScore: isBlank ? 0 : (testCases.filter(t => t.passed).length / 3) * 100,
+      edgeCaseAnalysis: test2Passed 
+        ? "Valid boundary checks detected for duplicate and empty inputs." 
+        : "Missing boundary check for empty inputs or duplicate keys.",
+      suggestions: hasNested 
+        ? "Nested loop iterations detected. Consider using a Hash Map index to achieve O(N) linear time." 
+        : (isBlank ? "Please provide a complete implementation of the algorithm." : "Good implementation. Verify exception boundaries.")
+    };
+  }
+
   // Comprehensive Post-Interview Hiring Evaluation & Readiness Report
   public async evaluateInterviewSession(
     transcript: { question: string; answer: string; coachMetrics: any; timeTaken?: number; codingTest?: boolean; topic?: string; difficulty?: string; analysis?: any }[],
@@ -1206,81 +1616,115 @@ Return JSON:
       if (parsed && (parsed.overallScore !== undefined || parsed.scores?.technical !== undefined)) {
         const questionsAnalysis = Array.isArray(parsed.questionsAnalysis) ? parsed.questionsAnalysis.map((item: any, idx: number) => {
           const matchingAnalysis = transcript[idx]?.analysis;
-          const rawScore = item.score !== undefined ? Number(item.score) : (matchingAnalysis ? Math.round(matchingAnalysis.technical_accuracy / 10) : undefined);
-          const score = (typeof rawScore === 'number' && !isNaN(rawScore)) ? Math.max(0, Math.min(10, Math.round(rawScore))) : 7;
-          const isCorrect = typeof item.isCorrect === 'boolean' ? item.isCorrect : (matchingAnalysis ? matchingAnalysis.understanding !== 'weak' : score >= 6);
+          const ansText = (transcript[idx]?.answer || '').toLowerCase().trim();
+          const isBlankOrExplicitlyWrong = ansText.length < 15 || ansText.includes("written wrong") || ansText.includes("wrong answer") || ansText.includes("incorrect") || ansText.includes("cannot solve") || ansText.includes("wrong") || ansText.includes("don't know") || ansText.includes("no idea") || ansText === "(no answer provided)";
+          
+          let score = 0;
+          let isCorrect = false;
+
+          if (isBlankOrExplicitlyWrong || matchingAnalysis?.understanding === 'weak' || (matchingAnalysis?.technical_accuracy !== undefined && matchingAnalysis.technical_accuracy < 40)) {
+            score = 0;
+            isCorrect = false;
+          } else {
+            const rawScore = item.score !== undefined ? Number(item.score) : (matchingAnalysis ? Math.round(matchingAnalysis.technical_accuracy / 10) : 0);
+            score = (typeof rawScore === 'number' && !isNaN(rawScore)) ? Math.max(0, Math.min(10, Math.round(rawScore))) : 0;
+            isCorrect = typeof item.isCorrect === 'boolean' ? item.isCorrect : score >= 7;
+            
+            // Wrong answers or failed checks get 0 marks
+            if (!isCorrect && score <= 5) {
+              score = 0;
+            }
+          }
+
           return {
             score,
             isCorrect,
-            feedback: String(item.feedback || matchingAnalysis?.follow_up_reason || (isCorrect ? "Good performance on this question." : "Answer contained technical inaccuracies."))
+            feedback: String(item.feedback || matchingAnalysis?.follow_up_reason || (isCorrect ? "Good technical response." : "Answer was incorrect or contained technical inaccuracies."))
           };
         }) : transcript.map((t) => {
-          const ans = t.answer.toLowerCase();
-          const isWrong = ans.includes("written wrong") || ans.includes("wrong") || ans.includes("don't know") || ans.length < 20;
-          return { score: isWrong ? 0 : 7, isCorrect: !isWrong, feedback: isWrong ? "Answer was incomplete or inaccurate." : "Good conceptual footing." };
+          const ans = (t.answer || '').toLowerCase().trim();
+          const isWrong = ans.includes("written wrong") || ans.includes("wrong") || ans.includes("don't know") || ans.includes("no idea") || ans.length < 20 || t.analysis?.understanding === 'weak' || (t.analysis?.technical_accuracy !== undefined && t.analysis.technical_accuracy < 40);
+          return { score: isWrong ? 0 : 8, isCorrect: !isWrong, feedback: isWrong ? "Answer was incorrect or incomplete." : "Good conceptual footing." };
         });
 
         const totalPointsObtained = questionsAnalysis.reduce((acc, q) => acc + q.score, 0);
         const totalPointsPossible = (questionsAnalysis.length || 1) * 10;
         const obtainedPercent = Math.round((totalPointsObtained / totalPointsPossible) * 100);
 
-        let finalDecision: "STRONG HIRE" | "HIRE" | "CONSIDER" | "NEEDS IMPROVEMENT" | "NOT READY" = "HIRE";
-        let readiness: "NOT READY" | "BEGINNER" | "DEVELOPING" | "INTERVIEW READY" | "STRONG" | "EXCELLENT" = "DEVELOPING";
+        let finalDecision: "STRONG HIRE" | "HIRE" | "CONSIDER" | "NEEDS IMPROVEMENT" | "NOT READY" = "NOT READY";
+        let readiness: "NOT READY" | "BEGINNER" | "DEVELOPING" | "INTERVIEW READY" | "STRONG" | "EXCELLENT" = "NOT READY";
 
-        if (obtainedPercent < 40) {
-          finalDecision = "NOT READY";
-          readiness = "NOT READY";
-        } else if (obtainedPercent < 60) {
-          finalDecision = "NEEDS IMPROVEMENT";
-          readiness = "BEGINNER";
-        } else if (obtainedPercent < 75) {
-          finalDecision = "CONSIDER";
-          readiness = "DEVELOPING";
-        } else if (obtainedPercent < 88) {
-          finalDecision = "HIRE";
-          readiness = "INTERVIEW READY";
-        } else if (obtainedPercent < 95) {
-          finalDecision = "STRONG HIRE";
-          readiness = "STRONG";
-        } else {
+        if (obtainedPercent >= 85) {
           finalDecision = "STRONG HIRE";
           readiness = "EXCELLENT";
+        } else if (obtainedPercent >= 70) {
+          finalDecision = "HIRE";
+          readiness = "STRONG";
+        } else if (obtainedPercent >= 50) {
+          finalDecision = "CONSIDER";
+          readiness = "DEVELOPING";
+        } else if (obtainedPercent >= 30) {
+          finalDecision = "NEEDS IMPROVEMENT";
+          readiness = "BEGINNER";
+        } else {
+          finalDecision = "NOT READY";
+          readiness = "NOT READY";
         }
 
         const scores = parsed.scores || {};
+        const isFailed = obtainedPercent < 50;
 
         const result = {
-          overallScore: Math.min(100, Math.max(0, obtainedPercent)),
-          readinessRating: parsed.readinessRating || readiness,
-          hiringDecision: parsed.hiringDecision || finalDecision,
-          summary: String(parsed.summary || `The candidate scored ${obtainedPercent}% across the technical interview session.`),
-          strengths: Array.isArray(parsed.strongAreas || parsed.strengths) ? (parsed.strongAreas || parsed.strengths) : ["Consistent problem solving attempt"],
-          weaknesses: Array.isArray(parsed.weakAreas || parsed.weaknesses) ? (parsed.weakAreas || parsed.weaknesses) : ["Review core complexity bounds"],
-          missingKnowledge: Array.isArray(parsed.missingKnowledge) ? parsed.missingKnowledge : ["Distributed transaction isolation", "Edge case validation"],
-          repeatedMistakes: Array.isArray(parsed.repeatedMistakes) ? parsed.repeatedMistakes : ["Sub-optimal initial time complexity"],
-          conceptsToRevise: Array.isArray(parsed.conceptsToRevise) ? parsed.conceptsToRevise : ["Sliding window", "Redis caching patterns", "STAR framework"],
-          technicalScore: Math.min(100, Math.max(0, scores.technical || obtainedPercent)),
-          codingScore: Math.min(100, Math.max(0, scores.coding || Math.round(obtainedPercent * 0.95))),
-          dsaScore: Math.min(100, Math.max(0, scores.dsa || Math.round(obtainedPercent * 0.90))),
-          systemDesignScore: Math.min(100, Math.max(0, scores.systemDesign || Math.round(obtainedPercent * 0.85))),
-          csFundamentalsScore: Math.min(100, Math.max(0, scores.csFundamentals || Math.round(obtainedPercent * 0.90))),
-          communicationScore: Math.min(100, Math.max(0, scores.communication || 75)),
-          behavioralScore: Math.min(100, Math.max(0, scores.behavioral || 75)),
-          resumeScore: Math.min(100, Math.max(0, scores.resumeScore || 80)),
-          problemSolvingScore: Math.min(100, Math.max(0, Math.round(obtainedPercent * 0.92))),
-          confidenceScore: Math.min(100, Math.max(0, 80)),
-          timeManagementScore: Math.min(100, Math.max(0, 85)),
-          criticalThinkingScore: Math.min(100, Math.max(0, Math.round(obtainedPercent * 0.90))),
-          recommendations: Array.isArray(parsed.recommendations) ? parsed.recommendations : ["Practice Big-O time and space trade-off analysis"],
+          overallScore: obtainedPercent,
+          readinessRating: isFailed ? (obtainedPercent === 0 ? "NOT READY" : "BEGINNER") : (parsed.readinessRating || readiness),
+          hiringDecision: isFailed ? (obtainedPercent === 0 ? "NOT READY" : "NEEDS IMPROVEMENT") : (parsed.hiringDecision || finalDecision),
+          hiringReasoning: String(parsed.hiringReasoning || (obtainedPercent >= 70 ? "The candidate demonstrated solid technical depth, sound architectural decisions, and clear structured reasoning." : "The candidate demonstrated technical gaps in fundamental and scaling concepts, and requires additional preparation before entering live engineering loops.")),
+          summary: String(obtainedPercent === 0 
+            ? `The candidate answered the interview questions incorrectly, resulting in 0 marks (0%). Substantial improvement is required across technical foundations.`
+            : (parsed.summary || `The candidate scored ${totalPointsObtained} / ${totalPointsPossible} marks (${obtainedPercent}%) across the technical interview session.`)),
+          strengths: obtainedPercent === 0 ? ["Attended interview session"] : (Array.isArray(parsed.strongAreas || parsed.strengths) ? (parsed.strongAreas || parsed.strengths) : ["Consistent problem solving attempt"]),
+          weaknesses: Array.isArray(parsed.weakAreas || parsed.weaknesses) ? (parsed.weakAreas || parsed.weaknesses) : ["Review core technical concepts and algorithms before attempting answers"],
+          topicsToImprove: Array.isArray(parsed.topicsToImprove) ? parsed.topicsToImprove : (Array.isArray(parsed.conceptsToRevise) ? parsed.conceptsToRevise : ["Core programming fundamentals", "System architecture basics"]),
+          recommendedPracticeQuestions: Array.isArray(parsed.recommendedPracticeQuestions) ? parsed.recommendedPracticeQuestions : [
+            {
+              question: "Explain the internal storage mechanism of B-Tree indexes and why they are preferred for range queries.",
+              topic: "Databases",
+              difficulty: "Intermediate",
+              whyRecommended: "Deepens foundational knowledge of database indexing and execution plans."
+            },
+            {
+              question: "How do you mitigate Cache Stampede when high-traffic cache keys expire simultaneously?",
+              topic: "System Design",
+              difficulty: "Advanced",
+              whyRecommended: "Strengthens distributed systems and caching resiliency understanding."
+            }
+          ],
+          missingKnowledge: Array.isArray(parsed.missingKnowledge) ? parsed.missingKnowledge : ["Core algorithmic principles", "Edge case validation"],
+          repeatedMistakes: Array.isArray(parsed.repeatedMistakes) ? parsed.repeatedMistakes : ["Incorrect technical statements"],
+          conceptsToRevise: Array.isArray(parsed.conceptsToRevise) ? parsed.conceptsToRevise : ["Core programming fundamentals", "System architecture basics"],
+          technicalScore: obtainedPercent === 0 ? 0 : Math.min(100, Math.max(0, scores.technical || obtainedPercent)),
+          codingScore: obtainedPercent === 0 ? 0 : Math.min(100, Math.max(0, scores.coding || Math.round(obtainedPercent * 0.95))),
+          dsaScore: obtainedPercent === 0 ? 0 : Math.min(100, Math.max(0, scores.dsa || Math.round(obtainedPercent * 0.90))),
+          systemDesignScore: obtainedPercent === 0 ? 0 : Math.min(100, Math.max(0, scores.systemDesign || Math.round(obtainedPercent * 0.85))),
+          csFundamentalsScore: obtainedPercent === 0 ? 0 : Math.min(100, Math.max(0, scores.csFundamentals || Math.round(obtainedPercent * 0.90))),
+          communicationScore: obtainedPercent === 0 ? 30 : Math.min(100, Math.max(0, scores.communication || 75)),
+          behavioralScore: obtainedPercent === 0 ? 30 : Math.min(100, Math.max(0, scores.behavioral || 75)),
+          projectKnowledgeScore: obtainedPercent === 0 ? 0 : Math.min(100, Math.max(0, scores.projectKnowledge || Math.round(obtainedPercent * 0.92))),
+          resumeScore: Math.min(100, Math.max(0, scores.resumeScore || 70)),
+          problemSolvingScore: obtainedPercent === 0 ? 0 : Math.min(100, Math.max(0, Math.round(obtainedPercent * 0.92))),
+          confidenceScore: obtainedPercent === 0 ? 30 : Math.min(100, Math.max(0, 80)),
+          timeManagementScore: Math.min(100, Math.max(0, scores.timeManagement || 75)),
+          criticalThinkingScore: obtainedPercent === 0 ? 0 : Math.min(100, Math.max(0, Math.round(obtainedPercent * 0.90))),
+          recommendations: Array.isArray(parsed.recommendations) ? parsed.recommendations : ["Review core topics and practice questions step-by-step"],
           learningRoadmap: {
-            priorities: parsed.learningRoadmap?.priorities || ["Data Structures", "System Design"],
+            priorities: parsed.learningRoadmap?.priorities || ["Fundamentals", "Data Structures", "System Design"],
             calendar: parsed.learningRoadmap?.calendar || {
-              day1_2: "Arrays, Strings, and Sliding Window problems",
-              day3: "Tree traversals and Graph BFS/DFS",
-              day4: "Database index path tuning and SQL",
-              day5: "Distributed rate limiting and caching architectures",
-              day6: "STAR behavioral story preparation",
-              day7: "Full FAANG-grade Mock Interview"
+              day1_2: "Review core foundations and syntax",
+              day3: "Practice standard interview problems",
+              day4: "Database design and optimization",
+              day5: "System architecture trade-offs",
+              day6: "STAR behavioral story formulation",
+              day7: "Full mock interview simulation"
             }
           },
           questionsAnalysis
@@ -1301,27 +1745,43 @@ Return JSON:
 
     // Heuristic fallback
     const questionsAnalysis = transcript.map((t) => {
-      const ans = t.answer.toLowerCase().trim();
-      const isBlank = ans.length < 15 || ans.includes("no spoken answer") || ans.includes("don't know") || ans.includes("no idea");
-      const isExplicitlyWrong = ans.includes("written wrong") || ans.includes("wrong answer") || ans.includes("incorrect") || ans.includes("cannot solve");
-      const completeness = typeof t.coachMetrics?.completeness === 'number' ? t.coachMetrics.completeness : (isBlank || isExplicitlyWrong ? 0 : 60);
+      const ans = (t.answer || '').toLowerCase().trim();
+      const isBlank = ans.length < 15 || ans.includes("no spoken answer") || ans.includes("don't know") || ans.includes("no idea") || ans === "(no answer provided)";
+      const isExplicitlyWrong = ans.includes("written wrong") || ans.includes("wrong answer") || ans.includes("incorrect") || ans.includes("cannot solve") || ans.includes("wrong") || ans.includes("failed");
 
       let score = 0;
       let isCorrect = false;
       let feedback = "Answer contained technical inaccuracies or was incorrect.";
 
-      if (isBlank || isExplicitlyWrong || completeness < 30) {
+      if (isBlank || isExplicitlyWrong) {
         score = 0;
         isCorrect = false;
-        feedback = isBlank ? "No response provided." : "The answer contained technical inaccuracies.";
-      } else if (completeness < 65) {
-        score = Math.min(6, Math.max(3, Math.round(completeness / 10)));
-        isCorrect = false;
-        feedback = "Partially correct. Edge cases or complexity optimization were missing.";
+        feedback = isBlank ? "No response provided." : "The answer was incorrect.";
+      } else if (t.analysis) {
+        if (t.analysis.understanding === 'weak' || t.analysis.technical_accuracy < 40) {
+          score = 0;
+          isCorrect = false;
+          feedback = t.analysis.follow_up_reason || "Answer contained technical inaccuracies.";
+        } else if (t.analysis.technical_accuracy >= 70) {
+          score = Math.min(10, Math.max(7, Math.round(t.analysis.technical_accuracy / 10)));
+          isCorrect = true;
+          feedback = "Solid technical footing and clear explanation.";
+        } else {
+          score = 0;
+          isCorrect = false;
+          feedback = "Partially attempted but missed essential technical requirements.";
+        }
       } else {
-        score = Math.min(10, Math.max(7, Math.round(completeness / 10)));
-        isCorrect = true;
-        feedback = "Solid technical footing and clear explanation.";
+        const completeness = typeof t.coachMetrics?.completeness === 'number' ? t.coachMetrics.completeness : 0;
+        if (completeness >= 70) {
+          score = Math.min(10, Math.max(7, Math.round(completeness / 10)));
+          isCorrect = true;
+          feedback = "Solid technical footing and clear explanation.";
+        } else {
+          score = 0;
+          isCorrect = false;
+          feedback = "Answer was incomplete or inaccurate.";
+        }
       }
 
       return { score, isCorrect, feedback };
@@ -1334,19 +1794,39 @@ Return JSON:
     let finalDecision: "STRONG HIRE" | "HIRE" | "CONSIDER" | "NEEDS IMPROVEMENT" | "NOT READY" = "NOT READY";
     let readiness: "NOT READY" | "BEGINNER" | "DEVELOPING" | "INTERVIEW READY" | "STRONG" | "EXCELLENT" = "NOT READY";
 
-    if (scoreVal >= 90) { finalDecision = "STRONG HIRE"; readiness = "EXCELLENT"; }
-    else if (scoreVal >= 80) { finalDecision = "HIRE"; readiness = "INTERVIEW READY"; }
-    else if (scoreVal >= 65) { finalDecision = "CONSIDER"; readiness = "DEVELOPING"; }
-    else if (scoreVal >= 45) { finalDecision = "NEEDS IMPROVEMENT"; readiness = "BEGINNER"; }
+    if (scoreVal >= 85) { finalDecision = "STRONG HIRE"; readiness = "EXCELLENT"; }
+    else if (scoreVal >= 70) { finalDecision = "HIRE"; readiness = "STRONG"; }
+    else if (scoreVal >= 50) { finalDecision = "CONSIDER"; readiness = "DEVELOPING"; }
+    else if (scoreVal >= 30) { finalDecision = "NEEDS IMPROVEMENT"; readiness = "BEGINNER"; }
     else { finalDecision = "NOT READY"; readiness = "NOT READY"; }
 
     return {
       overallScore: scoreVal,
       readinessRating: readiness,
       hiringDecision: finalDecision,
-      summary: `The candidate evaluated for the ${config.role} role scored ${totalPointsObtained} / ${totalPointsPossible} points (${scoreVal}%).`,
+      hiringReasoning: scoreVal >= 70 
+        ? "The candidate answered technical interview questions with solid architectural accuracy, demonstrating effective problem solving and communication."
+        : "The candidate struggled with core technical concepts or gave incorrect responses, resulting in a low hiring recommendation.",
+      summary: scoreVal === 0 
+        ? `The candidate answered the interview questions incorrectly, resulting in 0 marks (0%). Immediate practice is recommended.`
+        : `The candidate evaluated for the ${config.role} role scored ${totalPointsObtained} / ${totalPointsPossible} points (${scoreVal}%).`,
       strengths: scoreVal < 45 ? ["Maintained verbal attempt", "Responded within allocated time"] : ["Solid algorithmic reasoning", "Good structural explanation"],
       weaknesses: ["Review Big-O time and space bounds before implementing", "Structure behavioral responses using STAR format"],
+      topicsToImprove: ["Database Indexing & Query Tuning", "Distributed Systems & Caching", "Algorithmic Complexity"],
+      recommendedPracticeQuestions: [
+        {
+          question: "Explain the internal storage mechanism of B-Tree indexes and why they are preferred for range queries.",
+          topic: "Databases",
+          difficulty: "Intermediate",
+          whyRecommended: "Deepens foundational knowledge of database indexing and execution plans."
+        },
+        {
+          question: "How do you mitigate Cache Stampede when high-traffic cache keys expire simultaneously?",
+          topic: "System Design",
+          difficulty: "Advanced",
+          whyRecommended: "Strengthens distributed systems and caching resiliency understanding."
+        }
+      ],
       missingKnowledge: ["Distributed locking strategies", "Multi-version concurrency control"],
       repeatedMistakes: ["Skipping edge case verification"],
       conceptsToRevise: ["Sliding window", "Redis caching patterns", "Database indexing"],
@@ -1355,11 +1835,12 @@ Return JSON:
       dsaScore: Math.round(scoreVal * 0.90),
       systemDesignScore: Math.round(scoreVal * 0.85),
       csFundamentalsScore: Math.round(scoreVal * 0.90),
-      communicationScore: 80,
-      behavioralScore: 75,
+      communicationScore: scoreVal === 0 ? 30 : 80,
+      behavioralScore: scoreVal === 0 ? 30 : 75,
+      projectKnowledgeScore: Math.round(scoreVal * 0.88),
       resumeScore: 80,
       problemSolvingScore: Math.round(scoreVal * 0.90),
-      confidenceScore: 80,
+      confidenceScore: scoreVal === 0 ? 30 : 80,
       timeManagementScore: 85,
       criticalThinkingScore: Math.round(scoreVal * 0.90),
       recommendations: ["Review correct solutions for questions answered incorrectly", "Practice mock interviews under timed conditions"],

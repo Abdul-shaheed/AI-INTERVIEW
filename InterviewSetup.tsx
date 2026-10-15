@@ -6,8 +6,13 @@ import {
   DIFFICULTY_SCALE,
   DifficultyLevelNumber,
   QUESTION_CATEGORIES,
-  SESSION_MODES
+  SESSION_MODES,
+  InterviewTrackMode,
+  INTERVIEW_TRACK_MODES
 } from './interviewTaxonomy';
+import InterviewModeSelector from './InterviewModeSelector';
+import JobDescriptionAnalyzer from './JobDescriptionAnalyzer';
+import { Briefcase, Sparkles, Check, FileText } from 'lucide-react';
 
 interface InterviewSetupProps {
   onBack: () => void;
@@ -17,6 +22,7 @@ interface InterviewSetupProps {
     isRecruiterMode: boolean;
     skills: string[];
     mode: 'VOICE' | 'CODING';
+    trackMode: InterviewTrackMode;
     company: string;
     difficulty: 'Easy' | 'Medium' | 'Hard' | 'Expert';
     difficultyLevel?: number;
@@ -26,6 +32,8 @@ interface InterviewSetupProps {
     interviewMode: string;
     jobDescription: string;
     cameraGranted?: boolean;
+    matchedSkills?: string[];
+    missingSkills?: string[];
   }) => void;
   calibratedSkills: string[];
   onPreFetchFirstQuestion?: (config: any) => void;
@@ -34,6 +42,7 @@ interface InterviewSetupProps {
 
 export default function InterviewSetup({ onBack, onStartInterview, calibratedSkills, onPreFetchFirstQuestion, resumeReport }: InterviewSetupProps) {
   const [role, setRole] = useState('Software Engineer');
+  const [trackMode, setTrackMode] = useState<InterviewTrackMode>(resumeReport ? 'RESUME_BASED' : 'TECHNICAL');
   const [mode, setMode] = useState<'VOICE' | 'CODING'>('VOICE');
   const [selectedInterviewer, setSelectedInterviewer] = useState('Strict');
   const [isRecruiterMode, setIsRecruiterMode] = useState(false);
@@ -49,6 +58,12 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
   const [interviewMode, setInterviewMode] = useState(resumeReport ? 'Resume' : 'Google');
   const [jobDescription, setJobDescription] = useState('');
   const [customCompany, setCustomCompany] = useState('');
+
+  // Phase 2 & 3 JD Analysis states
+  const [showJdAnalyzer, setShowJdAnalyzer] = useState(false);
+  const [jdAnalysis, setJdAnalysis] = useState<any>(null);
+  const [resumeJdMatch, setResumeJdMatch] = useState<any>(null);
+  const [activeSkills, setActiveSkills] = useState<string[]>(calibratedSkills);
 
   const [setupStep, setSetupStep] = useState<'SETTINGS' | 'PERMISSIONS'>('SETTINGS');
 
@@ -85,11 +100,17 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
 
   const cleanupDevices = () => {
     if (micStreamRef.current) {
-      micStreamRef.current.getTracks().forEach(track => track.stop());
+      micStreamRef.current.getTracks().forEach(track => {
+        try { track.stop(); } catch (e) {}
+      });
       micStreamRef.current = null;
     }
     if (audioCtxRef.current) {
-      audioCtxRef.current.close();
+      try {
+        if (audioCtxRef.current.state !== 'closed') {
+          audioCtxRef.current.close().catch(() => {});
+        }
+      } catch (e) {}
       audioCtxRef.current = null;
     }
     if (animFrameRef.current) {
@@ -109,7 +130,7 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
     setSetupStep('PERMISSIONS');
     if (onPreFetchFirstQuestion) {
       const selectedRoleProfile = ROLE_PROFILES[role];
-      const skillsToUse = calibratedSkills.length > 0 ? calibratedSkills : (selectedRoleProfile?.primarySkills || ['Data Structures', 'System Design', 'Algorithms']);
+      const skillsToUse = activeSkills.length > 0 ? activeSkills : (calibratedSkills.length > 0 ? calibratedSkills : (selectedRoleProfile?.primarySkills || ['Data Structures', 'System Design', 'Algorithms']));
       
       onPreFetchFirstQuestion({
         role,
@@ -117,6 +138,7 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
         isRecruiterMode,
         skills: skillsToUse,
         mode,
+        trackMode,
         company: company === 'Custom' ? (customCompany || 'Custom Company') : company,
         difficulty: getDifficultyString(difficultyLevel),
         difficultyLevel,
@@ -124,7 +146,9 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
         topic,
         round,
         interviewMode,
-        jobDescription
+        jobDescription,
+        matchedSkills: resumeJdMatch?.matchedSkills || (jdAnalysis?.requiredSkills || []),
+        missingSkills: resumeJdMatch?.missingSkills || [],
       });
     }
   };
@@ -174,28 +198,35 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
 
         // Initialize mic level visualizer if mic granted
         if (audioStream) {
-          const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-          const source = audioCtx.createMediaStreamSource(audioStream);
-          const analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 64;
-          source.connect(analyser);
-
-          const bufferLength = analyser.frequencyBinCount;
-          const dataArray = new Uint8Array(bufferLength);
-
-          const updateVolume = () => {
-            analyser.getByteFrequencyData(dataArray);
-            let sum = 0;
-            for (let i = 0; i < bufferLength; i++) {
-              sum += dataArray[i];
+          const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+          if (AudioContextClass) {
+            const audioCtx = new AudioContextClass();
+            if (audioCtx.state === 'suspended') {
+              audioCtx.resume().catch(() => {});
             }
-            const avg = sum / bufferLength;
-            setMicVolume(Math.min(100, Math.floor((avg / 128) * 100)));
-            animFrameRef.current = requestAnimationFrame(updateVolume);
-          };
+            const source = audioCtx.createMediaStreamSource(audioStream);
+            const analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 64;
+            source.connect(analyser);
 
-          updateVolume();
-          audioCtxRef.current = audioCtx;
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            const updateVolume = () => {
+              if (!audioCtxRef.current || audioCtx.state === 'closed') return;
+              analyser.getByteFrequencyData(dataArray);
+              let sum = 0;
+              for (let i = 0; i < bufferLength; i++) {
+                sum += dataArray[i];
+              }
+              const avg = sum / bufferLength;
+              setMicVolume(Math.min(100, Math.floor((avg / 128) * 100)));
+              animFrameRef.current = requestAnimationFrame(updateVolume);
+            };
+
+            updateVolume();
+            audioCtxRef.current = audioCtx;
+          }
         }
       }
 
@@ -225,7 +256,7 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
 
     cleanupDevices();
     const selectedRoleProfile = ROLE_PROFILES[role];
-    const skillsToUse = calibratedSkills.length > 0 ? calibratedSkills : (selectedRoleProfile?.primarySkills || ['Data Structures', 'System Design', 'Algorithms']);
+    const skillsToUse = activeSkills.length > 0 ? activeSkills : (calibratedSkills.length > 0 ? calibratedSkills : (selectedRoleProfile?.primarySkills || ['Data Structures', 'System Design', 'Algorithms']));
 
     onStartInterview({
       role,
@@ -233,6 +264,7 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
       isRecruiterMode,
       skills: skillsToUse,
       mode,
+      trackMode,
       company: company === 'Custom' ? (customCompany || 'Custom Company') : company,
       difficulty: getDifficultyString(difficultyLevel),
       difficultyLevel,
@@ -242,6 +274,8 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
       interviewMode,
       jobDescription,
       cameraGranted: hasCamera,
+      matchedSkills: resumeJdMatch?.matchedSkills || (jdAnalysis?.requiredSkills || []),
+      missingSkills: resumeJdMatch?.missingSkills || [],
     });
   };
 
@@ -266,6 +300,123 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
             <div style={{ width: '70px' }} />
           </div>
           
+          {/* Phase 1: Professional Interview Mode Selection System */}
+          <div style={{ marginBottom: '24px' }}>
+            <InterviewModeSelector
+              selectedMode={trackMode}
+              onSelectMode={(m) => {
+                setTrackMode(m);
+                if (m === 'CODING') {
+                  setMode('CODING');
+                } else if (m === 'RESUME_BASED') {
+                  setInterviewMode('Resume');
+                }
+              }}
+            />
+          </div>
+
+          {/* Phase 2 & 3: Job Description Analyzer & Resume Alignment */}
+          <div style={{ marginBottom: '24px' }}>
+            {showJdAnalyzer ? (
+              <JobDescriptionAnalyzer
+                initialJd={jobDescription}
+                calibratedSkills={calibratedSkills}
+                resumeReport={resumeReport}
+                onApplyCalibration={(data) => {
+                  setJobDescription(data.jobDescription);
+                  setJdAnalysis(data.jdAnalysis);
+                  setResumeJdMatch(data.resumeJdMatch);
+                  setActiveSkills(data.recommendedSkills);
+                  setInterviewMode('JD');
+                  setShowJdAnalyzer(false);
+                }}
+                onClose={() => setShowJdAnalyzer(false)}
+              />
+            ) : (
+              <div
+                style={{
+                  background: jdAnalysis
+                    ? 'linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(139,92,246,0.06) 100%)'
+                    : 'rgba(255,255,255,0.02)',
+                  border: `1px solid ${jdAnalysis ? 'rgba(16,185,129,0.3)' : 'rgba(255,255,255,0.08)'}`,
+                  borderRadius: '14px',
+                  padding: '16px 20px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '16px',
+                  flexWrap: 'wrap'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                  <div
+                    style={{
+                      width: '42px',
+                      height: '42px',
+                      borderRadius: '10px',
+                      background: jdAnalysis ? 'rgba(16,185,129,0.15)' : 'rgba(139,92,246,0.12)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: jdAnalysis ? '#10b981' : '#a78bfa'
+                    }}
+                  >
+                    <Briefcase size={22} />
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#fff' }}>
+                        {jdAnalysis ? 'Job Description Calibrated' : 'Calibrate with Job Description (JD)'}
+                      </span>
+                      {jdAnalysis && (
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            padding: '2px 8px',
+                            borderRadius: '12px',
+                            background: 'rgba(16,185,129,0.2)',
+                            color: '#10b981',
+                            fontWeight: 700
+                          }}
+                        >
+                          ✓ Profile Active
+                        </span>
+                      )}
+                      {resumeJdMatch && (
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            padding: '2px 8px',
+                            borderRadius: '12px',
+                            background: 'rgba(139,92,246,0.2)',
+                            color: '#c084fc',
+                            fontWeight: 700
+                          }}
+                        >
+                          {resumeJdMatch.matchScore}% Resume Match
+                        </span>
+                      )}
+                    </div>
+                    <p style={{ fontSize: '0.8rem', color: 'hsl(var(--text-muted))', margin: '3px 0 0 0' }}>
+                      {jdAnalysis
+                        ? `Required: ${jdAnalysis.requiredSkills?.slice(0, 5).join(', ')}${(jdAnalysis.requiredSkills?.length || 0) > 5 ? '...' : ''} • Missing: ${resumeJdMatch?.missingSkills?.slice(0, 3).join(', ') || 'None'}`
+                        : 'Paste or upload a target job description to extract required skills, match with your resume, and calibrate questions.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-premium btn-premium-secondary"
+                  onClick={() => setShowJdAnalyzer(true)}
+                  style={{ padding: '8px 16px', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Sparkles size={14} />
+                  {jdAnalysis ? 'Edit / Re-analyze JD' : 'Analyze Job Description →'}
+                </button>
+              </div>
+            )}
+          </div>
+
           <div style={styles.settingsGrid}>
             {/* 1. Target Role (24+ Roles) */}
             <div style={styles.formGroup}>

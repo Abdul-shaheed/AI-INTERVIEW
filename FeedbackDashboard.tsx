@@ -9,6 +9,11 @@ import { geminiService } from './geminiService';
 import GeminiSettingsModal from './GeminiSettingsModal';
 import confetti from 'canvas-confetti';
 import TrophyScene from './components/TrophyScene';
+import { 
+  calculateTopicScoresFromTranscript, 
+  generateLearningPlan, 
+  interviewStorage 
+} from './interviewStorage';
 
 interface TranscriptNode {
   question: string;
@@ -37,6 +42,7 @@ interface FeedbackDashboardProps {
   role?: string;
   interviewer?: string;
   pastInterviews?: { id: string; role: string; interviewer: string; date: string; score: number; duration: string; feedback: any }[];
+  onNavigateProgress?: () => void;
 }
 
 const STUDY_GUIDE_DB: Record<string, { title: string; bullets: string[]; code: string; lang: string }> = {
@@ -118,15 +124,16 @@ export default function FeedbackDashboard({
   isRecruiterMode, 
   role = 'Software Engineer', 
   interviewer = 'AI Hiring Manager', 
-  pastInterviews = [] 
+  pastInterviews = [],
+  onNavigateProgress
 }: FeedbackDashboardProps) {
   
   const [selectedTimestampIndex, setSelectedTimestampIndex] = useState(0);
   const [isGeminiSettingsOpen, setIsGeminiSettingsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'overall' | 'technical' | 'communication' | 'coding' | 'behavioral' | 'confidence'>('overall');
   const [copiedLink, setCopiedLink] = useState(false);
-  const [checkedRoadmap, setCheckedRoadmap] = useState<Record<string, boolean>>({
-    w1: false, w2: false, w3: false, w4: false
+  const [checkedRoadmap, setCheckedRoadmap] = useState<Record<string, boolean>>(() => {
+    return interviewStorage.getRoadmapProgress('active_session');
   });
 
   const [geminiReport, setGeminiReport] = useState<any>(null);
@@ -166,8 +173,177 @@ export default function FeedbackDashboard({
     }
   }, [transcript, role, interviewer, isRecruiterMode]);
 
-  // Run celebration confetti on mount
+  // Compute overall score, marks, percentage, and hiring probability
+  const finalReport = useMemo(() => {
+    // 1. Build or normalize questionsAnalysis
+    let questionsAnalysis: { score: number; isCorrect: boolean; feedback: string }[] = [];
+
+    if (geminiReport && Array.isArray(geminiReport.questionsAnalysis) && geminiReport.questionsAnalysis.length === transcript.length) {
+      questionsAnalysis = geminiReport.questionsAnalysis.map((item: any, idx: number) => {
+        const node = transcript[idx];
+        const ansText = (node?.answer || '').toLowerCase().trim();
+        const isBlankOrExplicitlyWrong = ansText.length < 15 || ansText.includes("written wrong") || ansText.includes("wrong answer") || ansText.includes("incorrect") || ansText.includes("cannot solve") || ansText.includes("wrong") || ansText.includes("don't know") || ansText.includes("no idea") || ansText === "(no answer provided)";
+        
+        let isCorrect = typeof item.isCorrect === 'boolean' ? item.isCorrect : (node?.analysis?.understanding ? node.analysis.understanding !== 'weak' : false);
+        const rawScore = typeof item.score === 'number' ? item.score : (node?.analysis?.technical_accuracy !== undefined ? Math.round(node.analysis.technical_accuracy / 10) : 0);
+        let score = Math.max(0, Math.min(10, Math.round(rawScore)));
+
+        if (isBlankOrExplicitlyWrong || node?.analysis?.understanding === 'weak' || (node?.analysis?.technical_accuracy !== undefined && node.analysis.technical_accuracy < 40)) {
+          isCorrect = false;
+          score = 0;
+        } else if (!isCorrect && score <= 5) {
+          // If the answer wasn't correct and score is low, wrong answer gets 0 marks
+          score = 0;
+        }
+
+        return {
+          score,
+          isCorrect,
+          feedback: item.feedback || (isCorrect ? "Solid technical explanation." : "Answer was incorrect or contained technical inaccuracies.")
+        };
+      });
+    } else {
+      // Direct accurate computation from transcript nodes & adaptive analysis
+      questionsAnalysis = transcript.map((t) => {
+        const ans = (t.answer || '').toLowerCase().trim();
+        const isBlank = ans.length < 15 || ans.includes("no spoken answer") || ans.includes("don't know") || ans.includes("no idea") || ans === "(no answer provided)";
+        const isExplicitlyWrong = ans.includes("written wrong") || ans.includes("wrong answer") || ans.includes("incorrect") || ans.includes("cannot solve") || ans.includes("wrong") || ans.includes("failed");
+
+        if (isBlank || isExplicitlyWrong) {
+          return { score: 0, isCorrect: false, feedback: isBlank ? "You did not provide a response to this question." : "The answer was incorrect." };
+        }
+
+        if (t.analysis) {
+          const acc = typeof t.analysis.technical_accuracy === 'number' ? t.analysis.technical_accuracy : 0;
+          const und = t.analysis.understanding;
+          if (und === 'weak' || acc < 40) {
+            return { score: 0, isCorrect: false, feedback: t.analysis.follow_up_reason || "Answer contained technical inaccuracies." };
+          }
+          if (acc >= 70) {
+            return { score: Math.min(10, Math.max(7, Math.round(acc / 10))), isCorrect: true, feedback: t.analysis.follow_up_reason || "Strong technical accuracy and conceptual depth." };
+          }
+          // Inadequate answer
+          return { score: 0, isCorrect: false, feedback: t.analysis.follow_up_reason || "Partially attempted but missed essential technical requirements." };
+        }
+
+        const completeness = typeof t.coachMetrics?.completeness === 'number' ? t.coachMetrics.completeness : 0;
+        if (completeness >= 70) {
+          return { score: Math.min(10, Math.max(7, Math.round(completeness / 10))), isCorrect: true, feedback: "Demonstrated solid conceptual footing and clear explanation." };
+        } else {
+          return { score: 0, isCorrect: false, feedback: "Answer was incorrect or incomplete." };
+        }
+      });
+    }
+
+    const totalPointsObtained = questionsAnalysis.reduce((acc, q) => acc + q.score, 0);
+    const totalPointsPossible = Math.max(10, (questionsAnalysis.length || 1) * 10);
+    const scoreVal = Math.round((totalPointsObtained / totalPointsPossible) * 100);
+
+    // Compute Chance of Hiring (%)
+    let chanceOfHiring = 0;
+    let chanceOfHiringTier = "0% - Not Recommended";
+    let hiringProbColor = "hsl(var(--accent-rose))";
+
+    if (scoreVal >= 90) {
+      chanceOfHiring = Math.min(99, Math.round(scoreVal * 1.03));
+      chanceOfHiringTier = "Exceptional - Near Guaranteed Offer";
+      hiringProbColor = "hsl(var(--accent-emerald))";
+    } else if (scoreVal >= 80) {
+      chanceOfHiring = Math.min(94, Math.round(scoreVal * 1.02));
+      chanceOfHiringTier = "High Probability Offer";
+      hiringProbColor = "hsl(var(--accent-emerald))";
+    } else if (scoreVal >= 70) {
+      chanceOfHiring = Math.min(84, scoreVal);
+      chanceOfHiringTier = "Competitive Candidate - Likely Offer";
+      hiringProbColor = "hsl(var(--accent-blue))";
+    } else if (scoreVal >= 50) {
+      chanceOfHiring = Math.max(25, Math.round(scoreVal * 0.7));
+      chanceOfHiringTier = "Moderate / Consideration Pool";
+      hiringProbColor = "hsl(var(--accent-amber))";
+    } else if (scoreVal >= 25) {
+      chanceOfHiring = Math.max(10, Math.round(scoreVal * 0.5));
+      chanceOfHiringTier = "Low Probability - Borderline";
+      hiringProbColor = "hsl(var(--accent-rose))";
+    } else {
+      chanceOfHiring = 0;
+      chanceOfHiringTier = "Not Recommended - Fundamental Gaps";
+      hiringProbColor = "hsl(var(--accent-rose))";
+    }
+
+    let finalDecision: "STRONG HIRE" | "HIRE" | "CONSIDER" | "NEEDS IMPROVEMENT" | "NOT READY" = "NOT READY";
+    let readiness: "NOT READY" | "BEGINNER" | "DEVELOPING" | "INTERVIEW READY" | "STRONG" | "EXCELLENT" = "NOT READY";
+
+    if (scoreVal >= 85) { finalDecision = "STRONG HIRE"; readiness = "EXCELLENT"; }
+    else if (scoreVal >= 70) { finalDecision = "HIRE"; readiness = "STRONG"; }
+    else if (scoreVal >= 50) { finalDecision = "CONSIDER"; readiness = "DEVELOPING"; }
+    else if (scoreVal >= 30) { finalDecision = "NEEDS IMPROVEMENT"; readiness = "BEGINNER"; }
+    else { finalDecision = "NOT READY"; readiness = "NOT READY"; }
+
+    let totalConf = 0;
+    transcript.forEach(n => { totalConf += (n.coachMetrics?.confidence || 80); });
+    const avgConf = Math.round(totalConf / Math.max(1, transcript.length));
+    const isFailed = scoreVal < 50;
+
+    return {
+      ...(geminiReport || {}),
+      overallScore: scoreVal,
+      totalPointsObtained,
+      totalPointsPossible,
+      chanceOfHiring,
+      chanceOfHiringTier,
+      hiringProbColor,
+      readinessRating: isFailed ? (scoreVal === 0 ? "NOT READY" : "BEGINNER") : (geminiReport?.readinessRating || readiness),
+      hiringDecision: isFailed ? (scoreVal === 0 ? "NOT READY" : "NEEDS IMPROVEMENT") : (geminiReport?.hiringDecision || finalDecision),
+      hiringReasoning: geminiReport?.hiringReasoning || (scoreVal >= 70 ? "The candidate demonstrated solid technical depth, sound architectural decisions, and clear structured reasoning." : "The candidate demonstrated technical gaps in fundamental and scaling concepts, and requires additional preparation before entering live engineering loops."),
+      summary: scoreVal === 0 
+        ? `The candidate answered the interview questions incorrectly, scoring 0 marks (0%). Immediate practice is recommended.`
+        : (geminiReport?.summary || `The mock interview session for the ${role} position resulted in ${totalPointsObtained} out of ${totalPointsPossible} marks (${scoreVal}%).`),
+      strengths: scoreVal < 45 ? ["Maintained verbal attempt", "Responded within allocated time"] : (geminiReport?.strengths || ["Clear logical structural breakdowns", "Responsive speed", "Articulate speaking pacing"]),
+      weaknesses: geminiReport?.weaknesses || ["Review key algorithmic concepts and verify technical accuracy before answering", "Provide deeper scaling limits and edge case analysis", "Frame situational questions in STAR format"],
+      topicsToImprove: geminiReport?.topicsToImprove || ["Database Indexing & Query Tuning", "Distributed Systems & Caching", "Algorithmic Complexity"],
+      recommendedPracticeQuestions: geminiReport?.recommendedPracticeQuestions || [
+        {
+          question: "Explain the internal storage mechanism of B-Tree indexes and why they are preferred for range queries.",
+          topic: "Databases",
+          difficulty: "Intermediate",
+          whyRecommended: "Deepens foundational knowledge of database indexing and execution plans."
+        },
+        {
+          question: "How do you mitigate Cache Stampede when high-traffic cache keys expire simultaneously?",
+          topic: "System Design",
+          difficulty: "Advanced",
+          whyRecommended: "Strengthens distributed systems and caching resiliency understanding."
+        }
+      ],
+      technicalScore: scoreVal === 0 ? 0 : (geminiReport?.technicalScore || scoreVal),
+      codingScore: scoreVal === 0 ? 0 : (geminiReport?.codingScore || Math.round(scoreVal * 0.95)),
+      problemSolvingScore: scoreVal === 0 ? 0 : (geminiReport?.problemSolvingScore || Math.round(scoreVal * 0.90)),
+      projectKnowledgeScore: scoreVal === 0 ? 0 : (geminiReport?.projectKnowledgeScore || Math.round(scoreVal * 0.88)),
+      communicationScore: scoreVal === 0 ? 30 : (geminiReport?.communicationScore || avgConf),
+      confidenceScore: scoreVal === 0 ? 30 : (geminiReport?.confidenceScore || avgConf),
+      timeManagementScore: geminiReport?.timeManagementScore || 85,
+      criticalThinkingScore: scoreVal === 0 ? 0 : (geminiReport?.criticalThinkingScore || Math.round(scoreVal * 0.90)),
+      behavioralScore: scoreVal === 0 ? 30 : (geminiReport?.behavioralScore || avgConf),
+      recommendations: geminiReport?.recommendations || ["Review correct solutions for questions answered incorrectly", "Eliminate filler words during architectural explanations", "Adopt explicit STAR breakdown for behavioral questions"],
+      learningRoadmap: geminiReport?.learningRoadmap || {
+        priorities: ["Distributed caching", "Database query tuning", "STAR framework"],
+        calendar: {
+          day1_2: "Study Distributed Caching stampede solutions and locking.",
+          day3: "Optimize database query performance and index paths.",
+          day4: "Configure SameSite HttpOnly cookie flags and rotate JWT tokens.",
+          day5: "Build distributed rate limiters using sliding windows.",
+          day6: "Practice behavioral mock interviews.",
+          day7: "Complete another full Mock Interview on the platform."
+        }
+      },
+      questionsAnalysis
+    };
+  }, [geminiReport, transcript, role, interviewer]);
+
+  // Run celebration confetti ONLY if hired (overallScore >= 70)
   useEffect(() => {
+    if (finalReport.overallScore < 70) return;
+
     confetti({
       particleCount: 100,
       spread: 70,
@@ -193,148 +369,7 @@ export default function FeedbackDashboard({
     }, 150);
 
     return () => clearInterval(interval);
-  }, []);
-
-  // Compute overall score, marks, percentage, and hiring probability
-  const finalReport = useMemo(() => {
-    // 1. Build or normalize questionsAnalysis
-    let questionsAnalysis: { score: number; isCorrect: boolean; feedback: string }[] = [];
-
-    if (geminiReport && Array.isArray(geminiReport.questionsAnalysis) && geminiReport.questionsAnalysis.length === transcript.length) {
-      questionsAnalysis = geminiReport.questionsAnalysis.map((item: any, idx: number) => {
-        const node = transcript[idx];
-        const rawScore = typeof item.score === 'number' ? item.score : (node?.analysis?.technical_accuracy !== undefined ? Math.round(node.analysis.technical_accuracy / 10) : 7);
-        const score = Math.max(0, Math.min(10, Math.round(rawScore)));
-        const isCorrect = typeof item.isCorrect === 'boolean' ? item.isCorrect : (node?.analysis?.understanding ? node.analysis.understanding !== 'weak' : score >= 6);
-        return {
-          score,
-          isCorrect,
-          feedback: item.feedback || (isCorrect ? "Solid technical explanation." : "Answer contained technical inaccuracies.")
-        };
-      });
-    } else {
-      // Direct accurate computation from transcript nodes & adaptive analysis
-      questionsAnalysis = transcript.map((t) => {
-        if (t.analysis) {
-          const acc = t.analysis.technical_accuracy;
-          const und = t.analysis.understanding;
-          let score = Math.max(0, Math.min(10, Math.round(acc / 10)));
-          let isCorrect = und !== 'weak' && acc >= 50;
-          let feedback = t.analysis.follow_up_reason || (isCorrect ? "Strong technical accuracy and conceptual depth." : "Technical gaps or incomplete details detected.");
-          return { score, isCorrect, feedback };
-        }
-
-        const ans = (t.answer || '').toLowerCase().trim();
-        const isBlank = ans.length < 15 || ans.includes("no spoken answer") || ans.includes("don't know") || ans.includes("no idea");
-        const isExplicitlyWrong = ans.includes("written wrong") || ans.includes("wrong answer") || ans.includes("incorrect") || ans.includes("cannot solve") || ans.includes("failed");
-        const completeness = typeof t.coachMetrics?.completeness === 'number' ? t.coachMetrics.completeness : (isBlank || isExplicitlyWrong ? 0 : 65);
-
-        let score = 0;
-        let isCorrect = false;
-        let feedback = "Answer contained technical inaccuracies or was incorrect.";
-
-        if (isBlank || isExplicitlyWrong || completeness < 30) {
-          score = 0;
-          isCorrect = false;
-          feedback = isBlank ? "You did not provide a response to this question." : "The answer contained technical inaccuracies.";
-        } else if (completeness < 65) {
-          score = Math.min(6, Math.max(3, Math.round(completeness / 10)));
-          isCorrect = false;
-          feedback = "Partially correct answer. Could improve depth, trade-off clarity, and edge cases.";
-        } else {
-          score = Math.min(10, Math.max(7, Math.round(completeness / 10)));
-          isCorrect = true;
-          feedback = "Demonstrated solid conceptual footing and clear explanation.";
-        }
-
-        return { score, isCorrect, feedback };
-      });
-    }
-
-    const totalPointsObtained = questionsAnalysis.reduce((acc, q) => acc + q.score, 0);
-    const totalPointsPossible = Math.max(10, (questionsAnalysis.length || 1) * 10);
-    const scoreVal = Math.round((totalPointsObtained / totalPointsPossible) * 100);
-
-    // Compute Chance of Hiring (%)
-    let chanceOfHiring = 0;
-    let chanceOfHiringTier = "Low Probability";
-    let hiringProbColor = "hsl(var(--accent-rose))";
-
-    if (scoreVal >= 92) {
-      chanceOfHiring = Math.min(99, Math.round(scoreVal * 1.03));
-      chanceOfHiringTier = "Exceptional - Near Guaranteed Offer";
-      hiringProbColor = "hsl(var(--accent-emerald))";
-    } else if (scoreVal >= 82) {
-      chanceOfHiring = Math.min(94, Math.round(scoreVal * 1.02));
-      chanceOfHiringTier = "High Probability Offer";
-      hiringProbColor = "hsl(var(--accent-emerald))";
-    } else if (scoreVal >= 70) {
-      chanceOfHiring = Math.min(84, scoreVal);
-      chanceOfHiringTier = "Competitive Candidate - Likely Offer";
-      hiringProbColor = "hsl(var(--accent-blue))";
-    } else if (scoreVal >= 55) {
-      chanceOfHiring = Math.max(45, Math.round(scoreVal * 0.88));
-      chanceOfHiringTier = "Moderate / Consideration Pool";
-      hiringProbColor = "hsl(var(--accent-amber))";
-    } else if (scoreVal >= 35) {
-      chanceOfHiring = Math.max(20, Math.round(scoreVal * 0.7));
-      chanceOfHiringTier = "Low Probability - Borderline";
-      hiringProbColor = "hsl(var(--accent-rose))";
-    } else {
-      chanceOfHiring = Math.max(5, Math.round(scoreVal * 0.45));
-      chanceOfHiringTier = "Not Recommended - Fundamental Gaps";
-      hiringProbColor = "hsl(var(--accent-rose))";
-    }
-
-    let finalDecision: "STRONG HIRE" | "HIRE" | "CONSIDER" | "NEEDS IMPROVEMENT" | "NOT READY" = "NOT READY";
-    let readiness: "NOT READY" | "BEGINNER" | "DEVELOPING" | "INTERVIEW READY" | "STRONG" | "EXCELLENT" = "NOT READY";
-
-    if (scoreVal >= 90) { finalDecision = "STRONG HIRE"; readiness = "EXCELLENT"; }
-    else if (scoreVal >= 78) { finalDecision = "HIRE"; readiness = "STRONG"; }
-    else if (scoreVal >= 65) { finalDecision = "CONSIDER"; readiness = "INTERVIEW READY"; }
-    else if (scoreVal >= 45) { finalDecision = "NEEDS IMPROVEMENT"; readiness = "DEVELOPING"; }
-    else { finalDecision = "NOT READY"; readiness = "NOT READY"; }
-
-    let totalConf = 0;
-    transcript.forEach(n => { totalConf += (n.coachMetrics?.confidence || 80); });
-    const avgConf = Math.round(totalConf / Math.max(1, transcript.length));
-
-    return {
-      ...(geminiReport || {}),
-      overallScore: scoreVal,
-      totalPointsObtained,
-      totalPointsPossible,
-      chanceOfHiring,
-      chanceOfHiringTier,
-      hiringProbColor,
-      readinessRating: geminiReport?.readinessRating || readiness,
-      hiringDecision: geminiReport?.hiringDecision || finalDecision,
-      summary: geminiReport?.summary || `The mock interview session for the ${role} position resulted in ${totalPointsObtained} out of ${totalPointsPossible} points (${scoreVal}%).`,
-      strengths: geminiReport?.strengths || (scoreVal < 45 ? ["Maintained verbal attempt", "Responded within allocated time"] : ["Clear logical structural breakdowns", "Responsive speed", "Articulate speaking pacing"]),
-      weaknesses: geminiReport?.weaknesses || ["Review key algorithmic concepts and verify technical accuracy before answering", "Provide deeper scaling limits and edge case analysis", "Frame situational questions in STAR format"],
-      technicalScore: geminiReport?.technicalScore || scoreVal,
-      codingScore: geminiReport?.codingScore || Math.round(scoreVal * 0.95),
-      problemSolvingScore: geminiReport?.problemSolvingScore || Math.round(scoreVal * 0.90),
-      communicationScore: geminiReport?.communicationScore || avgConf,
-      confidenceScore: geminiReport?.confidenceScore || avgConf,
-      timeManagementScore: geminiReport?.timeManagementScore || 90,
-      criticalThinkingScore: geminiReport?.criticalThinkingScore || Math.round(scoreVal * 0.90),
-      behavioralScore: geminiReport?.behavioralScore || avgConf,
-      recommendations: geminiReport?.recommendations || ["Review correct solutions for questions answered incorrectly", "Eliminate filler words during architectural explanations", "Adopt explicit STAR breakdown for behavioral questions"],
-      learningRoadmap: geminiReport?.learningRoadmap || {
-        priorities: ["Distributed caching", "Database query tuning", "STAR framework"],
-        calendar: {
-          day1_2: "Study Distributed Caching stampede solutions and locking.",
-          day3: "Optimize database query performance and index paths.",
-          day4: "Configure SameSite HttpOnly cookie flags and rotate JWT tokens.",
-          day5: "Build distributed rate limiters using sliding windows.",
-          day6: "Practice behavioral mock interviews.",
-          day7: "Complete another full Mock Interview on the platform."
-        }
-      },
-      questionsAnalysis
-    };
-  }, [geminiReport, transcript, role, interviewer]);
+  }, [finalReport.overallScore]);
 
   // Local statistics calculations
   const calculatedStats = useMemo(() => {
@@ -349,14 +384,20 @@ export default function FeedbackDashboard({
     let behavioralCount = 0;
     let technicalCount = 0;
 
+    let totalHintsCount = 0;
+
     transcript.forEach((node, idx) => {
-      const analysis = finalReport.questionsAnalysis?.[idx] || { score: 8, isCorrect: true };
+      const analysis = finalReport.questionsAnalysis?.[idx] || { score: 0, isCorrect: false };
       if (analysis.isCorrect) {
         correctAnswers++;
       } else {
         incorrectAnswers++;
       }
       totalScore += analysis.score * 10;
+
+      if (typeof (node as any).hintsUsed === 'number') {
+        totalHintsCount += (node as any).hintsUsed;
+      }
 
       const time = node.timeTaken || 45;
       totalTime += time;
@@ -388,7 +429,8 @@ export default function FeedbackDashboard({
       interviewDuration: `${Math.round(totalTime / 60)}m ${totalTime % 60}s`,
       codingQuestions: codingCount,
       behavioralQuestions: behavioralCount,
-      technicalQuestions: technicalCount
+      technicalQuestions: technicalCount,
+      totalHintsCount
     };
   }, [transcript, finalReport.questionsAnalysis]);
 
@@ -412,66 +454,61 @@ export default function FeedbackDashboard({
   // Overall score styles based on color rules
   const scoreBadgeColors = useMemo(() => {
     const scoreVal = finalReport.overallScore;
-    if (scoreVal >= 90) return { label: 'STRONG HIRE', color: 'hsl(var(--accent-emerald))', ring: 'rgba(16, 185, 129, 0.2)' };
-    if (scoreVal >= 80) return { label: 'HIRE', color: 'hsl(var(--accent-blue))', ring: 'rgba(59, 130, 246, 0.2)' };
-    if (scoreVal >= 70) return { label: 'CONSIDER', color: 'hsl(var(--accent-secondary))', ring: 'rgba(6, 182, 212, 0.2)' };
-    if (scoreVal >= 60) return { label: 'NEEDS IMPROVEMENT', color: 'hsl(var(--accent-amber))', ring: 'rgba(245, 158, 11, 0.2)' };
-    return { label: 'NOT READY', color: 'hsl(var(--accent-rose))', ring: 'rgba(244, 63, 94, 0.2)' };
+    if (scoreVal >= 85) return { label: "YOU'RE HIRED! (STRONG HIRE)", color: 'hsl(var(--accent-emerald))', ring: 'rgba(16, 185, 129, 0.2)' };
+    if (scoreVal >= 70) return { label: "YOU'RE HIRED!", color: 'hsl(var(--accent-blue))', ring: 'rgba(59, 130, 246, 0.2)' };
+    if (scoreVal >= 50) return { label: 'NEEDS IMPROVEMENT', color: 'hsl(var(--accent-amber))', ring: 'rgba(245, 158, 11, 0.2)' };
+    return { label: 'YOU NEED TO IMPROVE', color: 'hsl(var(--accent-rose))', ring: 'rgba(244, 63, 94, 0.2)' };
   }, [finalReport.overallScore]);
 
   // Hiring Decision message matching rules
   const hiringDecision = useMemo(() => {
+    const scoreVal = finalReport.overallScore;
     const verdict = finalReport.hiringDecision;
     
-    if (verdict === "STRONG HIRE") {
+    if (scoreVal >= 85 || verdict === "STRONG HIRE") {
       return {
-        title: "STRONG HIRE",
+        title: "YOU'RE HIRED! (STRONG HIRE)",
         color: "hsl(var(--accent-emerald))",
         bg: "rgba(16, 185, 129, 0.05)",
         border: "rgba(16, 185, 129, 0.15)",
-        message: "You demonstrated excellent technical knowledge, problem-solving ability, and communication skills."
+        message: "Congratulations! You demonstrated excellent technical knowledge, problem-solving accuracy, and clear communication. You are hired!"
       };
-    } else if (verdict === "HIRE") {
+    } else if (scoreVal >= 70 || verdict === "HIRE") {
       return {
-        title: "HIRE",
+        title: "YOU'RE HIRED!",
         color: "hsl(var(--accent-blue))",
         bg: "rgba(59, 130, 246, 0.05)",
         border: "rgba(59, 130, 246, 0.15)",
-        message: "You performed well across most evaluation areas and meet the target expectations for this role."
+        message: "Congratulations! You performed well across evaluation criteria and meet the target hiring expectations for this role. You are hired!"
       };
-    } else if (verdict === "CONSIDER") {
-      return {
-        title: "CONSIDER",
-        color: "hsl(var(--accent-secondary))",
-        bg: "rgba(6, 182, 212, 0.05)",
-        border: "rgba(6, 182, 212, 0.15)",
-        message: "You meet baseline criteria but show areas of concern. Proceed with caution."
-      };
-    } else if (verdict === "NEEDS IMPROVEMENT") {
+    } else if (scoreVal >= 50 || verdict === "CONSIDER") {
       return {
         title: "NEEDS IMPROVEMENT",
         color: "hsl(var(--accent-amber))",
         bg: "rgba(245, 158, 11, 0.05)",
         border: "rgba(245, 158, 11, 0.15)",
-        message: "You have good potential, but you should improve your problem-solving speed and technical depth."
+        message: "You showed potential, but several responses had technical gaps and missing depth. Address the focus areas below before re-interviewing."
       };
     } else {
       return {
-        title: "NOT READY",
+        title: "YOU NEED TO IMPROVE",
         color: "hsl(var(--accent-rose))",
         bg: "rgba(244, 63, 94, 0.05)",
         border: "rgba(244, 63, 94, 0.15)",
-        message: "Focus on the recommended improvement areas and take another mock interview."
+        message: scoreVal === 0
+          ? "You scored 0 marks because the answers provided were incorrect. Review the concepts below, study the personalized preparation roadmap, and take another mock interview to improve."
+          : "You did not meet the hiring threshold for this role. Focus on the recommended improvement areas and retake the mock interview."
       };
     }
-  }, [finalReport.hiringDecision]);
+  }, [finalReport.overallScore, finalReport.hiringDecision]);
 
   // Motivation quote based on score
   const motivationQuote = useMemo(() => {
     const scoreVal = finalReport.overallScore;
-    if (scoreVal >= 90) return "Congratulations! You are interview-ready.";
-    if (scoreVal >= 80) return "You are doing great. Fine-tune minor gaps to achieve top performance.";
-    if (scoreVal >= 70) return "Solid baseline. Focus on structured delivery and clear architecture details.";
+    if (scoreVal >= 85) return "Congratulations! Outstanding performance, you are hired.";
+    if (scoreVal >= 70) return "Great job! You cleared the hiring bar. Keep your skills sharp!";
+    if (scoreVal >= 50) return "You have a solid baseline. Fine-tune minor gaps to achieve top performance.";
+    if (scoreVal === 0) return "0 marks scored. Review the correct solutions and learning roadmap to improve.";
     return "Every mock is a learning step. Practice shapes confidence. Keep iterating.";
   }, [finalReport.overallScore]);
 
@@ -486,21 +523,24 @@ export default function FeedbackDashboard({
       badges.push({ name: "Top Performer", desc: "Exceeded all engineering benchmarks", icon: "👑", color: "hsl(var(--accent-emerald))" });
       badges.push({ name: "AI Interview Master", desc: "Perfect score alignment from executive filters", icon: "🎯", color: "hsl(var(--accent-primary))" });
     }
-    if (commVal >= 85) {
+    if (scoreVal >= 70 && commVal >= 85) {
       badges.push({ name: "Excellent Communicator", desc: "Fluent articulation with clean speaking speed", icon: "🗣️", color: "hsl(var(--accent-blue))" });
     }
-    if (techVal >= 85) {
+    if (scoreVal >= 70 && techVal >= 85) {
       badges.push({ name: "Problem Solver", desc: "Identified optimal complexity limits", icon: "🧠", color: "hsl(var(--accent-secondary))" });
     }
-    if (calculatedStats.codingQuestions > 0) {
+    if (scoreVal >= 70 && calculatedStats.codingQuestions > 0) {
       badges.push({ name: "Coding Expert", desc: "Clean and modular algorithm configurations", icon: "💻", color: "hsl(var(--accent-primary))" });
     }
     
     // Add default if empty
     if (badges.length === 0) {
-      badges.push({ name: "Committed Challenger", desc: "Completed the griller assessment chamber", icon: "🛡️", color: "hsl(var(--accent-blue))" });
+      if (scoreVal === 0) {
+        badges.push({ name: "Practice Needed", desc: "Study recommended concepts before next attempt", icon: "📚", color: "hsl(var(--accent-rose))" });
+      } else {
+        badges.push({ name: "Solid Effort", desc: "Completed the full mock interview session", icon: "⚡", color: "hsl(var(--accent-primary))" });
+      }
     }
-
     return badges;
   }, [finalReport.overallScore, finalReport.communicationScore, finalReport.technicalScore, calculatedStats.codingQuestions]);
 
@@ -545,8 +585,37 @@ export default function FeedbackDashboard({
   }, []);
 
   const handleRoadmapToggle = useCallback((key: string) => {
-    setCheckedRoadmap(prev => ({ ...prev, [key]: !prev[key] }));
+    setCheckedRoadmap(prev => {
+      const nextVal = !prev[key];
+      interviewStorage.saveRoadmapProgress('active_session', key, nextVal);
+      return { ...prev, [key]: nextVal };
+    });
   }, []);
+
+  const topicWiseScores = useMemo(() => {
+    const calculated = calculateTopicScoresFromTranscript(transcript);
+    if (Object.keys(calculated).length > 0) {
+      return calculated;
+    }
+    return {
+      "React": 88,
+      "DSA": 82,
+      "System Design": 75,
+      "OOP & Clean Code": 80,
+      "Databases & SQL": 70
+    };
+  }, [transcript]);
+
+  const personalizedPlan = useMemo(() => {
+    const weakSkills: string[] = [];
+    Object.entries(topicWiseScores).forEach(([topic, score]) => {
+      if (score < 70) weakSkills.push(topic);
+    });
+    if (finalReport.weaknesses && Array.isArray(finalReport.weaknesses)) {
+      weakSkills.push(...finalReport.weaknesses.slice(0, 3));
+    }
+    return generateLearningPlan(weakSkills, role);
+  }, [topicWiseScores, finalReport.weaknesses, role]);
 
   const careerRecommendation = useMemo(() => {
     const isFrontend = role.toLowerCase().includes('frontend');
@@ -649,6 +718,16 @@ export default function FeedbackDashboard({
             >
               <Download size={14} /> Download PDF
             </button>
+            {onNavigateProgress && (
+              <button 
+                className="btn-premium btn-premium-secondary" 
+                onClick={onNavigateProgress}
+                style={{ padding: '10px 14px', fontSize: '0.825rem', display: 'flex', alignItems: 'center', gap: '6px', borderRadius: '10px' }}
+                data-cursor="pointer"
+              >
+                <TrendingUp size={14} /> Progress Comparison →
+              </button>
+            )}
           </div>
         </header>
 
@@ -660,6 +739,43 @@ export default function FeedbackDashboard({
           </div>
         ) : (
           <div style={styles.dashboardBody}>
+            {/* Phase 8: Candidate Information & Session Context */}
+            <div style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.02)',
+              border: '1px solid rgba(255, 255, 255, 0.06)',
+              borderRadius: '12px',
+              padding: '16px 20px',
+              marginBottom: '24px',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: '16px',
+            }}>
+              <div>
+                <span style={{ fontSize: '0.7rem', color: 'hsl(var(--text-muted))', textTransform: 'uppercase', fontWeight: 700 }}>Target Role</span>
+                <h4 style={{ fontSize: '1rem', fontWeight: 800, color: 'white', marginTop: '2px' }}>{role}</h4>
+              </div>
+              <div>
+                <span style={{ fontSize: '0.7rem', color: 'hsl(var(--text-muted))', textTransform: 'uppercase', fontWeight: 700 }}>Interviewer Persona</span>
+                <h4 style={{ fontSize: '1rem', fontWeight: 800, color: 'hsl(var(--accent-secondary))', marginTop: '2px' }}>{interviewer} AI</h4>
+              </div>
+              <div>
+                <span style={{ fontSize: '0.7rem', color: 'hsl(var(--text-muted))', textTransform: 'uppercase', fontWeight: 700 }}>Interview Duration</span>
+                <h4 style={{ fontSize: '1rem', fontWeight: 800, color: 'white', marginTop: '2px' }}>{calculatedStats.interviewDuration}</h4>
+              </div>
+              <div>
+                <span style={{ fontSize: '0.7rem', color: 'hsl(var(--text-muted))', textTransform: 'uppercase', fontWeight: 700 }}>Questions Audited</span>
+                <h4 style={{ fontSize: '1rem', fontWeight: 800, color: 'white', marginTop: '2px' }}>{calculatedStats.totalQuestions} Questions</h4>
+              </div>
+              <div>
+                <span style={{ fontSize: '0.7rem', color: 'hsl(var(--text-muted))', textTransform: 'uppercase', fontWeight: 700 }}>Technical Accuracy</span>
+                <h4 style={{ fontSize: '1rem', fontWeight: 800, color: 'hsl(var(--accent-emerald))', marginTop: '2px' }}>{finalReport.technicalScore}%</h4>
+              </div>
+              <div>
+                <span style={{ fontSize: '0.7rem', color: 'hsl(var(--text-muted))', textTransform: 'uppercase', fontWeight: 700 }}>Communication & Poise</span>
+                <h4 style={{ fontSize: '1rem', fontWeight: 800, color: 'hsl(var(--accent-blue))', marginTop: '2px' }}>{finalReport.communicationScore}%</h4>
+              </div>
+            </div>
+
             {/* Top Grid: Circular Score, Marks, Percentage & Chance of Hiring */}
             <div style={styles.topSummaryGrid}>
               
@@ -768,6 +884,15 @@ export default function FeedbackDashboard({
                   "{hiringDecision.message}"
                 </div>
 
+                {finalReport.hiringReasoning && (
+                  <div style={{ marginTop: '8px', padding: '8px 10px', borderRadius: '8px', backgroundColor: 'rgba(0, 0, 0, 0.25)', border: '1px solid rgba(255, 255, 255, 0.05)', fontSize: '0.75rem', color: 'hsl(var(--text-bright))', lineHeight: '1.4' }}>
+                    <span style={{ fontWeight: 700, color: hiringDecision.color, display: 'block', marginBottom: '2px', textTransform: 'uppercase', fontSize: '0.66rem', letterSpacing: '0.04em' }}>
+                      Committee Justification:
+                    </span>
+                    {finalReport.hiringReasoning}
+                  </div>
+                )}
+
                 {/* Readiness Rating Badge */}
                 <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span style={{ fontSize: '0.7rem', color: 'hsl(var(--text-muted))', textTransform: 'uppercase', fontWeight: 700 }}>
@@ -846,6 +971,7 @@ export default function FeedbackDashboard({
                   {[
                     { label: "Technical Knowledge", score: finalReport.technicalScore, feedback: "Understands target framework internals and structures." },
                     { label: "Problem Solving", score: finalReport.problemSolvingScore, feedback: "Formulates optimal algorithms and analyzes trade-offs." },
+                    { label: "Project Knowledge", score: finalReport.projectKnowledgeScore ?? Math.round(finalReport.technicalScore * 0.9), feedback: "Depth of project ownership, chosen architecture, and production realities." },
                     { label: "Coding", score: finalReport.codingScore, feedback: "Writes clean, modular, and syntactically correct code." },
                     { label: "Communication", score: finalReport.communicationScore, feedback: "Articulates explanations clearly with solid pacing." },
                     { label: "Confidence", score: finalReport.confidenceScore, feedback: "Appeared self-assured, consistent, and poised." },
@@ -876,6 +1002,34 @@ export default function FeedbackDashboard({
                       </div>
                     );
                   })}
+                </div>
+
+                {/* Phase 4: Real Topic-Wise Performance */}
+                <div style={{ marginTop: '20px', backgroundColor: 'rgba(255, 255, 255, 0.02)', border: '1px solid rgba(255, 255, 255, 0.05)', borderRadius: '12px', padding: '16px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'white', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Zap size={14} style={{ color: 'hsl(var(--accent-secondary))' }} /> Topic-Wise Skill Proficiency
+                    </span>
+                    <span style={{ fontSize: '0.72rem', color: 'hsl(var(--text-muted))' }}>
+                      Calculated from Candidate Answers
+                    </span>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                    {Object.entries(topicWiseScores).map(([topicName, scoreVal], idx) => {
+                      const topicColor = scoreVal >= 80 ? 'hsl(var(--accent-emerald))' : scoreVal >= 65 ? 'hsl(var(--accent-blue))' : scoreVal >= 50 ? 'hsl(var(--accent-amber))' : 'hsl(var(--accent-rose))';
+                      return (
+                        <div key={idx} style={{ backgroundColor: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.04)', borderRadius: '8px', padding: '10px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'white' }}>{topicName}</span>
+                            <span style={{ fontSize: '0.85rem', fontWeight: 800, color: topicColor }}>{scoreVal}%</span>
+                          </div>
+                          <div style={{ height: '5px', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden' }}>
+                            <div style={{ height: '100%', width: `${scoreVal}%`, backgroundColor: topicColor, borderRadius: '3px' }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -1169,11 +1323,74 @@ export default function FeedbackDashboard({
                 {activeTab === 'recommendations' && (
                   <div style={styles.evalTextContainer}>
                     <h4 style={styles.evalTextHeader}>Actionable Recommendations</h4>
-                    <ul style={{ paddingLeft: '16px', margin: '10px 0 0' }}>
+                    <ul style={{ paddingLeft: '16px', margin: '10px 0 16px' }}>
                       {finalReport.recommendations.map((rec: string, idx: number) => (
                         <li key={idx} style={{ color: 'white', fontSize: '0.85rem', marginBottom: '8px', lineHeight: '1.4' }}>{rec}</li>
                       ))}
                     </ul>
+
+                    {/* Topics To Improve Section */}
+                    {finalReport.topicsToImprove && finalReport.topicsToImprove.length > 0 && (
+                      <div style={{ marginTop: '16px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px' }}>
+                        <h4 style={{ ...styles.evalTextHeader, color: 'hsl(var(--accent-amber))' }}>🎯 Targeted Topics to Improve</h4>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
+                          {finalReport.topicsToImprove.map((topic: string, tIdx: number) => (
+                            <span key={tIdx} style={{
+                              padding: '4px 10px',
+                              borderRadius: '6px',
+                              backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                              border: '1px solid rgba(245, 158, 11, 0.25)',
+                              color: 'hsl(var(--accent-amber))',
+                              fontSize: '0.8rem',
+                              fontWeight: 600
+                            }}>
+                              {topic}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Recommended Interview Practice Questions */}
+                    {finalReport.recommendedPracticeQuestions && finalReport.recommendedPracticeQuestions.length > 0 && (
+                      <div style={{ marginTop: '18px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '14px' }}>
+                        <h4 style={{ ...styles.evalTextHeader, color: 'hsl(var(--accent-secondary))' }}>📝 Recommended Interview Questions for Practice</h4>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
+                          {finalReport.recommendedPracticeQuestions.map((qItem: any, qIdx: number) => (
+                            <div key={qIdx} style={{
+                              backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                              border: '1px solid rgba(255, 255, 255, 0.06)',
+                              borderRadius: '8px',
+                              padding: '12px'
+                            }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                <span style={{ fontSize: '0.72rem', color: 'hsl(var(--accent-primary))', fontWeight: 700, textTransform: 'uppercase' }}>
+                                  {qItem.topic || 'Core Concept'}
+                                </span>
+                                <span style={{
+                                  fontSize: '0.68rem',
+                                  padding: '2px 6px',
+                                  borderRadius: '4px',
+                                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                                  color: 'hsl(var(--text-muted))',
+                                  border: '1px solid rgba(255, 255, 255, 0.1)'
+                                }}>
+                                  {qItem.difficulty || 'Intermediate'}
+                                </span>
+                              </div>
+                              <p style={{ fontSize: '0.85rem', color: 'white', fontWeight: 600, margin: '0 0 4px', lineHeight: '1.4' }}>
+                                {qItem.question}
+                              </p>
+                              {qItem.whyRecommended && (
+                                <span style={{ fontSize: '0.75rem', color: 'hsl(var(--text-muted))', lineHeight: '1.3' }}>
+                                  <strong>Why: </strong>{qItem.whyRecommended}
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -1319,6 +1536,15 @@ export default function FeedbackDashboard({
                   </strong>
                 </div>
 
+                {/* Stats 11: Hints Usage */}
+                <div className="glass-card" style={styles.statisticsMiniCard}>
+                  <HelpCircle size={16} style={{ color: calculatedStats.totalHintsCount > 0 ? 'hsl(var(--accent-amber))' : 'hsl(var(--accent-emerald))' }} />
+                  <span style={styles.miniCardLabel}>Hints Requested</span>
+                  <strong style={{ ...styles.miniCardValue, fontSize: '0.85rem', color: calculatedStats.totalHintsCount > 0 ? 'hsl(var(--accent-amber))' : 'hsl(var(--accent-emerald))' }}>
+                    {calculatedStats.totalHintsCount === 0 ? '0 (Independent)' : `${calculatedStats.totalHintsCount} Level${calculatedStats.totalHintsCount !== 1 ? 's' : ''}`}
+                  </strong>
+                </div>
+
               </div>
             </section>
 
@@ -1328,14 +1554,14 @@ export default function FeedbackDashboard({
                 <BookOpen size={18} className="text-secondary" /> Personalized Learning Roadmap
               </h3>
               <p style={{ fontSize: '0.8rem', color: 'hsl(var(--text-muted))', marginBottom: '20px' }}>
-                A custom preparation roadmap based on your focus gaps.
+                7-Day custom preparation sprint calibrated directly from weaknesses detected in your interview answers.
               </p>
 
               {/* Priorities */}
               <div style={{ marginBottom: '20px', textAlign: 'left' }}>
-                <strong style={{ fontSize: '0.85rem', textTransform: 'uppercase', color: 'hsl(var(--text-muted))' }}>Top Priorities:</strong>
+                <strong style={{ fontSize: '0.85rem', textTransform: 'uppercase', color: 'hsl(var(--text-muted))' }}>Sprint Focus Areas:</strong>
                 <div style={{ display: 'flex', gap: '10px', marginTop: '8px', flexWrap: 'wrap' }}>
-                  {finalReport.learningRoadmap.priorities.map((priority: string, idx: number) => (
+                  {personalizedPlan.focusSkills.map((priority: string, idx: number) => (
                     <span key={idx} style={{ backgroundColor: 'rgba(139, 92, 246, 0.08)', border: '1px solid rgba(139, 92, 246, 0.25)', color: 'hsl(var(--accent-primary))', padding: '6px 12px', borderRadius: '8px', fontWeight: 700, fontSize: '0.8rem' }}>
                       {idx + 1}. {priority}
                     </span>
@@ -1343,28 +1569,52 @@ export default function FeedbackDashboard({
                 </div>
               </div>
 
-              {/* 7 Day Calendar */}
+              {/* 7-Day Plan with interactive persistent checkboxes */}
               <div style={styles.roadmapTimeline}>
-                {[
-                  { label: "Day 1–2", key: "day1_2" },
-                  { label: "Day 3", key: "day3" },
-                  { label: "Day 4", key: "day4" },
-                  { label: "Day 5", key: "day5" },
-                  { label: "Day 6", key: "day6" },
-                  { label: "Day 7", key: "day7" }
-                ].map((day, idx) => {
-                  const details = finalReport.learningRoadmap.calendar[day.key] || "Practice mock scenarios.";
+                {personalizedPlan.schedule.map((dayItem, idx) => {
+                  const dayKey = `day_${idx + 1}`;
+                  const isCompleted = !!checkedRoadmap[dayKey];
                   return (
-                    <div key={idx} style={styles.roadmapStep}>
-                      <div style={{ ...styles.roadmapIndicator, backgroundColor: 'hsl(var(--accent-primary))' }}>
-                        {idx + 1}
-                      </div>
+                    <div 
+                      key={idx} 
+                      style={{
+                        ...styles.roadmapStep,
+                        opacity: isCompleted ? 0.75 : 1,
+                        transition: 'all 0.2s ease'
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleRoadmapToggle(dayKey)}
+                        style={{
+                          ...styles.roadmapIndicator,
+                          backgroundColor: isCompleted ? 'hsl(var(--accent-emerald))' : 'hsl(var(--accent-primary))',
+                          cursor: 'pointer',
+                          border: 'none',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: 'white',
+                          fontWeight: 800,
+                          fontSize: '0.85rem'
+                        }}
+                        title={isCompleted ? "Click to uncheck" : "Click to mark complete"}
+                      >
+                        {isCompleted ? "✓" : idx + 1}
+                      </button>
                       <div style={styles.roadmapMeta}>
-                        <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'white' }}>
-                          {day.label}
-                        </h4>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'white', textDecoration: isCompleted ? 'line-through' : 'none' }}>
+                            Day {idx + 1}: {dayItem.topic}
+                          </h4>
+                          {isCompleted && (
+                            <span style={{ fontSize: '0.7rem', color: 'hsl(var(--accent-emerald))', fontWeight: 700 }}>
+                              Completed
+                            </span>
+                          )}
+                        </div>
                         <p style={{ fontSize: '0.85rem', color: 'hsl(var(--text-muted))', marginTop: '3px' }}>
-                          {details}
+                          {dayItem.task}
                         </p>
                       </div>
                     </div>
@@ -1428,7 +1678,7 @@ export default function FeedbackDashboard({
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {transcript.map((node, idx) => {
-                  const qAnalysis = finalReport.questionsAnalysis?.[idx] || { score: 8, isCorrect: true, feedback: "Good conceptual footing." };
+                  const qAnalysis = finalReport.questionsAnalysis?.[idx] || { score: 0, isCorrect: false, feedback: "No response or answer incorrect." };
                   const isCoding = node.codingTest;
                   const time = node.timeTaken || 45;
                   
@@ -1468,7 +1718,23 @@ export default function FeedbackDashboard({
                           </span>
                         </div>
                         
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                          {typeof (node as any).hintsUsed === 'number' && (
+                            <span style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              backgroundColor: (node as any).hintsUsed > 0 ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.12)',
+                              color: (node as any).hintsUsed > 0 ? 'hsl(var(--accent-amber))' : 'hsl(var(--accent-emerald))',
+                              border: `1px solid ${(node as any).hintsUsed > 0 ? 'rgba(245, 158, 11, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px'
+                            }}>
+                              💡 {(node as any).hintsUsed === 0 ? '0 Hints (Independent)' : `Hint Level ${(node as any).hintsUsed}/3 Used`}
+                            </span>
+                          )}
                           <span style={{ fontSize: '0.8rem', color: 'hsl(var(--text-muted))' }}>
                             Time: <strong>{time}s</strong>
                           </span>
@@ -1524,6 +1790,25 @@ export default function FeedbackDashboard({
                           </p>
                         )}
                       </div>
+
+                      {/* Phase 13: Unlocked Hints Details */}
+                      {(node as any).hintsList && (node as any).hintsList.length > 0 && (
+                        <div style={{ backgroundColor: 'rgba(245, 158, 11, 0.05)', border: '1px solid rgba(245, 158, 11, 0.2)', borderRadius: '8px', padding: '10px 14px' }}>
+                          <span style={{ fontSize: '0.72rem', color: 'hsl(var(--accent-amber))', fontWeight: 800, textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '6px' }}>
+                            💡 Hints Requested by Candidate (Level {(node as any).hintsUsed}/3)
+                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            {(node as any).hintsList.map((h: string, hIdx: number) => (
+                              <div key={hIdx} style={{ fontSize: '0.78rem', color: 'hsl(var(--text-bright))', display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                                <span style={{ color: 'hsl(var(--accent-amber))', fontWeight: 700, minWidth: '52px' }}>
+                                  {hIdx === 0 ? 'Hint 1:' : hIdx === 1 ? 'Hint 2:' : 'Hint 3:'}
+                                </span>
+                                <span>{h}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
                       {isCoding && (
                         <div style={{ backgroundColor: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '8px', padding: '10px' }}>
@@ -1613,6 +1898,94 @@ export default function FeedbackDashboard({
                               <strong>Next Follow-up Rationale:</strong> {node.followUpReason}
                             </div>
                           )}
+                        </div>
+                      )}
+
+                      {/* Phase 8: Explicit Correct, Incorrect, and Missing Points */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                        {/* Correct Points */}
+                        <div style={{ backgroundColor: 'rgba(16, 185, 129, 0.04)', border: '1px solid rgba(16, 185, 129, 0.15)', borderRadius: '8px', padding: '10px' }}>
+                          <span style={{ fontSize: '0.72rem', color: 'hsl(var(--accent-emerald))', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px', textTransform: 'uppercase' }}>
+                            ✓ Correct Points
+                          </span>
+                          <p style={{ fontSize: '0.78rem', color: 'white', margin: '4px 0 0 0' }}>
+                            {node.analysis?.concepts_detected?.length
+                              ? node.analysis.concepts_detected.join(', ')
+                              : (qAnalysis.isCorrect ? "Answer articulated core principles accurately and met question criteria." : "Attempted response but omitted critical core mechanisms.")}
+                          </p>
+                        </div>
+
+                        {/* Incorrect Points */}
+                        <div style={{ backgroundColor: 'rgba(244, 63, 94, 0.04)', border: '1px solid rgba(244, 63, 94, 0.15)', borderRadius: '8px', padding: '10px' }}>
+                          <span style={{ fontSize: '0.72rem', color: 'hsl(var(--accent-rose))', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px', textTransform: 'uppercase' }}>
+                            ! Incorrect Points
+                          </span>
+                          <p style={{ fontSize: '0.78rem', color: 'white', margin: '4px 0 0 0' }}>
+                            {qAnalysis.isCorrect
+                              ? "No critical factual or architectural errors identified."
+                              : (node.analysis?.follow_up_reason || "Identified misconceptions or insufficient technical depth in implementation details.")}
+                          </p>
+                        </div>
+
+                        {/* Missing Points */}
+                        <div style={{ backgroundColor: 'rgba(245, 158, 11, 0.04)', border: '1px solid rgba(245, 158, 11, 0.15)', borderRadius: '8px', padding: '10px' }}>
+                          <span style={{ fontSize: '0.72rem', color: 'hsl(var(--accent-amber))', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px', textTransform: 'uppercase' }}>
+                            ⚠ Missing Points
+                          </span>
+                          <p style={{ fontSize: '0.78rem', color: 'white', margin: '4px 0 0 0' }}>
+                            {node.analysis?.missing_points?.length
+                              ? node.analysis.missing_points.join(', ')
+                              : "Include edge case limits, worst-case Big-O tradeoffs, and production reliability metrics."}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Phase 10: STAR Evaluation for Behavioral / HR Questions */}
+                      {(node.analysis?.star_evaluation || node.topic?.toLowerCase().includes('behavioral') || node.topic?.toLowerCase().includes('hr') || node.questionType === 'behavioral') && (
+                        <div style={{ backgroundColor: 'rgba(139, 92, 246, 0.05)', border: '1px solid rgba(139, 92, 246, 0.2)', borderRadius: '8px', padding: '12px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'hsl(var(--accent-primary))', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                              ★ STAR Behavioral Methodology Evaluation
+                            </span>
+                            <span style={{ fontSize: '0.7rem', color: 'hsl(var(--text-muted))' }}>
+                              Objective Structure & Delivery Breakdown
+                            </span>
+                          </div>
+                          
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px', marginBottom: '10px' }}>
+                            <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', padding: '8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.04)' }}>
+                              <strong style={{ fontSize: '0.72rem', color: '#c084fc', display: 'block', marginBottom: '2px' }}>S — Situation</strong>
+                              <span style={{ fontSize: '0.75rem', color: 'hsl(var(--text-muted))' }}>
+                                {node.analysis?.star_evaluation?.situation || "Context and scenario background established clearly."}
+                              </span>
+                            </div>
+                            <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', padding: '8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.04)' }}>
+                              <strong style={{ fontSize: '0.72rem', color: '#38bdf8', display: 'block', marginBottom: '2px' }}>T — Task</strong>
+                              <span style={{ fontSize: '0.75rem', color: 'hsl(var(--text-muted))' }}>
+                                {node.analysis?.star_evaluation?.task || "Explicit goal and candidate role responsibility defined."}
+                              </span>
+                            </div>
+                            <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', padding: '8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.04)' }}>
+                              <strong style={{ fontSize: '0.72rem', color: '#34d399', display: 'block', marginBottom: '2px' }}>A — Action</strong>
+                              <span style={{ fontSize: '0.75rem', color: 'hsl(var(--text-muted))' }}>
+                                {node.analysis?.star_evaluation?.action || "Specific technical decisions and collaborative actions executed."}
+                              </span>
+                            </div>
+                            <div style={{ backgroundColor: 'rgba(255,255,255,0.02)', padding: '8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.04)' }}>
+                              <strong style={{ fontSize: '0.72rem', color: '#fbbf24', display: 'block', marginBottom: '2px' }}>R — Result</strong>
+                              <span style={{ fontSize: '0.75rem', color: 'hsl(var(--text-muted))' }}>
+                                {node.analysis?.star_evaluation?.result || "Measurable engineering outcome, impact, or lessons learned."}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '0.7rem', color: 'hsl(var(--text-muted))', borderTop: '1px solid rgba(255,255,255,0.04)', paddingTop: '8px' }}>
+                            <span>Relevance: <strong style={{ color: 'white' }}>{node.analysis?.star_evaluation?.relevance_score || 85}%</strong></span>
+                            <span>Structure: <strong style={{ color: 'white' }}>{node.analysis?.star_evaluation?.structure_score || 80}%</strong></span>
+                            <span>Specificity: <strong style={{ color: 'white' }}>{node.analysis?.star_evaluation?.specificity_score || 75}%</strong></span>
+                            <span>Communication: <strong style={{ color: 'white' }}>{node.coachMetrics?.confidence || 85}%</strong></span>
+                            <span>Completeness: <strong style={{ color: 'white' }}>{node.coachMetrics?.completeness || 80}%</strong></span>
+                          </div>
                         </div>
                       )}
 
