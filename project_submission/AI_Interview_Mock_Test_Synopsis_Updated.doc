@@ -1,0 +1,207 @@
+{\rtf1\ansi\deff0
+{\fonttbl
+{\f0\froman\fcharset0 Times New Roman;}
+{\f1\fswiss\fcharset0 Calibri;}
+}
+{\colortbl;
+\red26\green54\blue93;
+\red43\green108\blue176;
+\red45\green55\blue72;
+\red113\green128\blue150;
+\red197\green48\blue48;
+\red240\green244\blue248;
+\red237\green242\blue247;
+\red248\green250\blue252;
+\red116\green66\blue16;
+\red255\green253\blue245;
+\red203\green213\blue224;
+\red226\green232\blue240;
+}
+\paperw11906\paperh16838\margl864\margr864\margt792\margb792
+{\header\pard\qr\f0\fs16\cf4 AI-Powered Interview Mock Test and Preparation Platform (Interva.ai) | Project Synopsis\par}
+{\footer\pard\qc\f0\fs16\cf4 Department of Computer Science and Engineering | Page {\field{\*\fldinst PAGE}} of {\field{\*\fldinst NUMPAGES}}\par}
+
+\pard\qc\sb160\sa40\f0\b\fs32\cf1 KVG COLLEGE OF ENGINEERING\par
+\pard\qc\sb0\sa20\f0\b0\fs20\cf3 Kurunjibag, Sullia, Dakshina Kannada, Karnataka - 574 327\par
+\pard\qc\sb0\sa60\f0\i\fs17\cf3 (Approved by AICTE, New Delhi & Affiliated to Visvesvaraya Technological University, Belagavi)\par
+\pard\qc\sb40\sa120\f0\b\fs24\cf2 DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING\par
+\pard\qc\sb0\sa180\f0\cf2 ______________________________________________________________________\par
+\pard\qc\sb0\sa160\f0\b\fs26\cf9 PROJECT SYNOPSIS\par
+
+\trowd\trgaph120\trqc
+\clbrdrl\brdrs\brdrw30\brdrcf1\clbrdrt\brdrs\brdrw8\brdrcf11\clbrdrr\brdrs\brdrw8\brdrcf11\clbrdrb\brdrs\brdrw8\brdrcf11\clcbpat6\cellx10178
+\pard\intbl\ql\sb80\sa40\f0\b\fs20\cf1 PROJECT TITLE:\par
+\pard\intbl\qc\sb20\sa100\f0\b\fs24\cf1 AI-POWERED INTERVIEW MOCK TEST AND PREPARATION PLATFORM (Interva.ai)\cell\row
+
+\pard\qc\sb200\sa240\f0\i\fs20\cf3 A Project Synopsis submitted in partial fulfilment of the academic requirements\line for the degree of Bachelor of Engineering in Computer Science and Engineering\line of Visvesvaraya Technological University, Belagavi\par
+
+\trowd\trgaph100\trqc
+\clcbpat8\cellx3400\clcbpat8\cellx3850\clcbpat8\cellx10178
+\pard\intbl\sb60\sa60\f0\b\fs20\cf1 Student Name(s)\cell\pard\intbl\sb60\sa60\f0\b\fs20\cf1 :\cell\pard\intbl\sb60\sa60\f0\b\fs20\cf5 [INSERT STUDENT NAME(S)]\cell\row
+\trowd\trgaph100\trqc
+\cellx3400\cellx3850\cellx10178
+\pard\intbl\sb60\sa60\f0\b\fs20\cf1 University Seat No. (USN)\cell\pard\intbl\sb60\sa60\f0\b\fs20\cf1 :\cell\pard\intbl\sb60\sa60\f0\b\fs20\cf5 [INSERT USN NUMBER(S)]\cell\row
+\trowd\trgaph100\trqc
+\clcbpat8\cellx3400\clcbpat8\cellx3850\clcbpat8\cellx10178
+\pard\intbl\sb60\sa60\f0\b\fs20\cf1 College Name\cell\pard\intbl\sb60\sa60\f0\b\fs20\cf1 :\cell\pard\intbl\sb60\sa60\f0\b0\fs20\cf3 KVG College of Engineering, Sullia\cell\row
+\trowd\trgaph100\trqc
+\cellx3400\cellx3850\cellx10178
+\pard\intbl\sb60\sa60\f0\b\fs20\cf1 Program / Branch\cell\pard\intbl\sb60\sa60\f0\b\fs20\cf1 :\cell\pard\intbl\sb60\sa60\f0\b0\fs20\cf3 Bachelor of Engineering in Computer Science & Engineering\cell\row
+\trowd\trgaph100\trqc
+\clcbpat8\cellx3400\clcbpat8\cellx3850\clcbpat8\cellx10178
+\pard\intbl\sb60\sa60\f0\b\fs20\cf1 Project Guide\cell\pard\intbl\sb60\sa60\f0\b\fs20\cf1 :\cell\pard\intbl\sb60\sa60\f0\b\fs20\cf5 [INSERT GUIDE NAME, DESIGNATION]\cell\row
+\trowd\trgaph100\trqc
+\cellx3400\cellx3850\cellx10178
+\pard\intbl\sb60\sa60\f0\b\fs20\cf1 Department\cell\pard\intbl\sb60\sa60\f0\b\fs20\cf1 :\cell\pard\intbl\sb60\sa60\f0\b0\fs20\cf3 Department of Computer Science and Engineering\cell\row
+\trowd\trgaph100\trqc
+\clcbpat8\cellx3400\clcbpat8\cellx3850\clcbpat8\cellx10178
+\pard\intbl\sb60\sa60\f0\b\fs20\cf1 Academic Year\cell\pard\intbl\sb60\sa60\f0\b\fs20\cf1 :\cell\pard\intbl\sb60\sa60\f0\b0\fs20\cf3 2026 - 2027\cell\row
+
+\pard\qc\sb700\sa0\f0\b\fs19\cf1 DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING\line KVG COLLEGE OF ENGINEERING, SULLIA - 574 327\line ACADEMIC YEAR 2026 - 2027\par
+
+\page
+
+\pard\ql\sb120\sa80\f0\b\fs24\cf1 2. ABSTRACT\par
+\pard\qj\sb0\sa100\sl260\slmult1\f0\b0\fs20\cf3 Securing software engineering roles in campus placement drives and competitive technical evaluations requires engineering undergraduates to demonstrate strong computer science fundamentals alongside verbal articulation clarity, structural reasoning under pressure, and composure. Traditional placement preparation methods exhibit key limitations: one-on-one human mentoring is costly and difficult to scale across batches; online coding judges evaluate syntax without spoken architectural justification; and static question banks lack dynamic probing, follow-up questioning, and conversational pacing.\par
+\pard\qj\sb0\sa100\sl260\slmult1\f0\b0\fs20\cf3 To address these challenges, this project presents the AI-Powered Interview Mock Test and Preparation Platform (Interva.ai), an interactive web-based interview simulation ecosystem built with React 19, TypeScript, Vite 8, Three.js / React Three Fiber, Framer Motion, and Google Gemini large language models. The platform guides students through a clear end-to-end workflow: (1) a glassmorphic Student Portal Login capturing Name, USN, and College Name; (2) an interactive 3D Website Overview; (3) a Candidate Dashboard featuring Resume-Aware Calibration (uploading PDF/TXT/DOCX resumes for ATS skill extraction and readiness tracking); (4) an Interview Role & Calibration stage spanning 24+ engineering roles, 6 simulation modes, job-description matching, and an 8-level adaptive difficulty scale; (5) a Live 3D Interview Chamber with Web Speech API voice interaction (STT/TTS), an embedded multi-language Coding Sandbox, and real-time speech/attention telemetry; and (6) a Feedback & Progress Dashboard.\par
+\pard\qj\sb0\sa140\sl260\slmult1\f0\b0\fs20\cf3 Student profiles, login audits, and interview session transcripts are persisted locally via IndexedDB, HTML5 LocalStorage, and a local SQLite 3 database (interview_ai.db). During live sessions, a Jaccard token-overlap anti-memorization engine prevents question repetition while offline fallback databases ensure uninterrupted practice even without network connectivity.\par
+
+\trowd\trgaph120\trqc
+\clbrdrl\brdrs\brdrw30\brdrcf2\clbrdrt\brdrs\brdrw8\brdrcf11\clbrdrr\brdrs\brdrw8\brdrcf11\clbrdrb\brdrs\brdrw8\brdrcf11\clcbpat8\cellx10178
+\pard\intbl\ql\sb80\sa40\f0\b\fs20\cf1 Core Technical Pillars of the Implemented Platform:\par
+\pard\intbl\qj\sb0\sa80\sl250\slmult1\f0\b0\fs19\cf3 - Guided 4-Stage Entry Flow: Student Login (Name, USN, College Name) -> Website Overview -> Resume Dashboard -> Interview Role & Chamber.\line - Modality: Real-time Voice (Web Speech STT/TTS), Interactive 5-Language Coding Sandbox, and 3D Holographic AI Avatar.\line - AI & Quality Control: Google Gemini 2.5 REST API, Multi-turn Adaptive Prompting, Jaccard Anti-Memorization, and Offline Fallback.\line - Persistence & Analytics: IndexedDB + LocalStorage + SQLite 3 (interview_ai.db), Radar Diagnostics, Hiring Verdicts, and Study Guides.\cell\row
+
+\page
+
+\pard\ql\sb120\sa80\f0\b\fs24\cf1 3. INTRODUCTION\par
+\pard\ql\sb100\sa40\f0\b\fs21\cf2 3.1 Brief Introduction\par
+\pard\qj\sb0\sa80\sl260\slmult1\f0\b0\fs20\cf3 Campus recruitment for software engineering roles typically involves resume screening, technical assessments, live coding rounds, system design discussions, and HR/behavioral interviews. While undergraduate Computer Science and Engineering curricula establish core knowledge in Data Structures, Algorithms, Databases, Operating Systems, and Computer Networks, students often face an "execution gap" under live interview pressure.\par
+\pard\qj\sb0\sa100\sl260\slmult1\f0\b0\fs20\cf3 Interva.ai bridges this gap with an on-demand, browser-based AI interview simulator. Built with React 19, TypeScript, Three.js, and the Google Gemini API, it converts passive preparation into active verbal and coding rehearsal tailored to each student's resume and target interview role.\par
+
+\pard\ql\sb100\sa40\f0\b\fs21\cf2 3.2 Scope of the Project\par
+\pard\qj\sb0\sa60\sl260\slmult1\f0\b0\fs20\cf3 The project encompasses the design and implementation of a responsive, browser-based mock interview platform tailored for undergraduate engineering students and placement candidates:\par
+\pard\qj\fi-240\li360\sb0\sa50\sl250\slmult1\f0\b\fs19\cf1 - Target Audience: \b0\cf3 Undergraduate engineering students, campus placement candidates, and entry-level software developers.\par
+\pard\qj\fi-240\li360\sb0\sa50\sl250\slmult1\f0\b\fs19\cf1 - Supported Interview Tracks & Roles: \b0\cf3 24+ engineering roles (Software Engineer, Frontend, Backend, Full Stack, ML/AI, DevOps, etc.) across 6 simulation engines: Technical, Coding, HR/Behavioral (STAR), System Design, Full Mock, and Resume-Based.\par
+\pard\qj\fi-240\li360\sb0\sa50\sl250\slmult1\f0\b\fs19\cf1 - Currently Implemented Scope: \b0\cf3 Student Portal Login (Name, USN, College Name); 3D Website Overview; Candidate Dashboard with Resume Upload & ATS Skill Extraction; Role & Job Description Calibration; 3D Avatar Interview Room; Web Speech API STT/TTS; multi-turn Gemini 2.5 adaptive questioning; Jaccard anti-memorization filtering; offline curated question fallback; live Coding Sandbox; speech/gaze coaching HUD; Feedback & Progress Dashboards; and local IndexedDB, LocalStorage & SQLite 3 (interview_ai.db) persistence.\par
+\pard\qj\fi-240\li360\sb0\sa80\sl250\slmult1\f0\b\fs19\cf1 - Delimited Scope / Future Roadmap: \b0\cf3 Currently runs locally with browser storage and Vite dev-server SQLite 3 rather than a centralized multi-tenant cloud database; coding sandbox runs JavaScript in-browser and uses AI complexity evaluation for C/C++/Java/Python rather than remote Docker containers.\par
+
+\pard\ql\sb100\sa40\f0\b\fs21\cf2 3.3 Objectives\par
+\pard\qj\fi-240\li360\sb0\sa40\sl250\slmult1\f0\b\fs19\cf1 - Streamlined Student Onboarding: \b0\cf3 Provide a clean login experience capturing Student Name, USN, and College Name before entering the platform.\par
+\pard\qj\fi-240\li360\sb0\sa40\sl250\slmult1\f0\b\fs19\cf1 - Resume-Aware Calibration: \b0\cf3 Extract technical skills and gaps from uploaded resumes to personalize interview difficulty and topics.\par
+\pard\qj\fi-240\li360\sb0\sa40\sl250\slmult1\f0\b\fs19\cf1 - Role-Specific & Adaptive Questioning: \b0\cf3 Adjust difficulty across 8 levels (Beginner to Expert) with contextual follow-ups and Jaccard anti-memorization checks.\par
+\pard\qj\fi-240\li360\sb0\sa40\sl250\slmult1\f0\b\fs19\cf1 - Multimodal Coaching & Coding Sandbox: \b0\cf3 Track speaking pace (WPM), filler words, and camera attention alongside a 5-language coding editor.\par
+\pard\qj\fi-240\li360\sb0\sa80\sl250\slmult1\f0\b\fs19\cf1 - Quantitative Feedback & Analytics: \b0\cf3 Deliver radar diagnostics, hiring verdicts, remedial study guides, and longitudinal progress comparisons.\par
+
+\pard\ql\sb100\sa40\f0\b\fs21\cf2 3.4 Problem Statement\par
+\pard\qj\sb0\sa100\sl260\slmult1\f0\b0\fs20\cf3 Traditional placement preparation suffers from high costs of human mock interviews, lack of spoken explanation evaluation on coding platforms, absence of adaptive follow-up probing in generic chatbots, and lack of quantitative speech and technical diagnostics. This project bridges the gap between academic study and technical recruitment by delivering a realistic, resume-aware, adaptive AI interview simulator accessible directly in the browser.\par
+
+\page
+
+\pard\ql\sb120\sa80\f0\b\fs24\cf1 4. METHODOLOGY\par
+\pard\qj\sb0\sa80\sl260\slmult1\f0\b0\fs20\cf3 The platform executes an 8-stage sequential pipeline coordinating user authentication, resume calibration, role selection, browser media APIs, Google Gemini models, and local database persistence:\par
+
+\trowd\trgaph90\trqc
+\clbrdrt\brdrs\brdrw8\brdrcf11\clbrdrl\brdrs\brdrw4\brdrcf11\clbrdrb\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf11\clcbpat8\cellx5089
+\clbrdrt\brdrs\brdrw8\brdrcf11\clbrdrl\brdrs\brdrw4\brdrcf11\clbrdrb\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf11\clcbpat8\cellx10178
+\pard\intbl\qj\sb50\sa50\sl240\slmult1\f0\b\fs17\cf1 1. Student Portal Login: \b0\cf3 Candidate enters Full Name, USN, and College Name on LoginPage; session and audit record are saved to IndexedDB and SQLite (interview_ai.db).\cell
+\pard\intbl\qj\sb50\sa50\sl240\slmult1\f0\b\fs17\cf1 2. Website & Resume Dashboard: \b0\cf3 Displays the 3D landing showcase, then opens Dashboard where candidates upload a resume (PDF/TXT/DOCX) for ATS skill extraction.\cell\row
+
+\trowd\trgaph90\trqc
+\clbrdrt\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrb\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf12\cellx5089
+\clbrdrt\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrb\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\qj\sb50\sa50\sl240\slmult1\f0\b\fs17\cf1 3. Interview Role & Setup: \b0\cf3 Candidate selects Target Interview Role (24+ tracks), Mode (6 engines), Company, Difficulty (1-8), and runs mic/camera/fullscreen checks.\cell
+\pard\intbl\qj\sb50\sa50\sl240\slmult1\f0\b\fs17\cf1 4. Interactive 3D Room: \b0\cf3 Renders Three.js AI interviewer avatar; questions are spoken via Web Speech TTS with a countdown timer and live transcript.\cell\row
+
+\trowd\trgaph90\trqc
+\clbrdrt\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrb\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf12\clcbpat8\cellx5089
+\clbrdrt\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrb\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf12\clcbpat8\cellx10178
+\pard\intbl\qj\sb50\sa50\sl240\slmult1\f0\b\fs17\cf1 5. Speech & Vision Coaching: \b0\cf3 Transcribes spoken answers via Web Speech STT, monitors Words Per Minute (WPM) and filler words, and estimates webcam attention.\cell
+\pard\intbl\qj\sb50\sa50\sl240\slmult1\f0\b\fs17\cf1 6. Adaptive Turn Evaluation: \b0\cf3 Gemini LLM evaluates technical accuracy (0-100), adjusts difficulty dynamically, and validates uniqueness via Jaccard similarity.\cell\row
+
+\trowd\trgaph90\trqc
+\clbrdrt\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrb\brdrs\brdrw8\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf12\cellx5089
+\clbrdrt\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrb\brdrs\brdrw8\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\qj\sb50\sa50\sl240\slmult1\f0\b\fs17\cf1 7. Live Coding Sandbox: \b0\cf3 Embedded code editor supporting JS, Python, Java, C++, and C with simulated tests and AI Big-O complexity review.\cell
+\pard\intbl\qj\sb50\sa50\sl240\slmult1\f0\b\fs17\cf1 8. Feedback & Progress Trends: \b0\cf3 FeedbackDashboard renders radar metrics, hiring verdict, and study guides; ProgressComparison charts improvement across sessions.\cell\row
+
+\pard\ql\sb160\sa60\f0\b\fs21\cf2 4.1 System Architecture Modules\par
+\pard\qj\sb0\sa100\sl260\slmult1\f0\b\fs19\cf1 Architectural Layers: \b0\cf3 (1) Presentation Tier (React 19 SPA: LoginPage.tsx, LandingPage.tsx, Dashboard.tsx, InterviewSetup.tsx, InterviewRoom.tsx, FeedbackDashboard.tsx, ProgressComparison.tsx, QuestionBank.tsx) orchestrated in app.tsx; (2) 3D Visualization Tier (HeroScene.tsx, AIAvatar.tsx, TrophyScene.tsx, InteractiveBackground.tsx) built on Three.js and React Three Fiber; (3) Multimodal Media Tier utilizing Web Speech API (STT/TTS) and MediaDevices webcam/microphone streams; (4) AI Controller & Validation Tier (geminiService.ts, promptArchitecture.ts, interviewTaxonomy.ts, questionValidationEngine.ts) integrating Google Gemini 2.5 REST APIs with Jaccard anti-memorization filtering and offline questionDatabase.ts fallback; and (5) Persistence Tier (AuthContext.tsx, authService.ts, localDatabase.ts, interviewStorage.ts, sqliteService.js) storing user sessions, login audits, and interview history in IndexedDB, LocalStorage, and SQLite 3 (interview_ai.db).\par
+
+\page
+
+\pard\ql\sb120\sa80\f0\b\fs24\cf1 5. SYSTEM REQUIREMENTS\par
+\pard\ql\sb80\sa40\f0\b\fs21\cf2 5.1 Software Requirements\par
+
+\trowd\trgaph90\trqc
+\clbrdrt\brdrs\brdrw10\brdrcf1\clbrdrb\brdrs\brdrw12\brdrcf1\clbrdrl\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf11\clcbpat7\cellx2600
+\clbrdrt\brdrs\brdrw10\brdrcf1\clbrdrb\brdrs\brdrw12\brdrcf1\clbrdrl\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf11\clcbpat7\cellx8700
+\clbrdrt\brdrs\brdrw10\brdrcf1\clbrdrb\brdrs\brdrw12\brdrcf1\clbrdrl\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf11\clcbpat7\cellx10178
+\pard\intbl\sb50\sa50\f0\b\fs18\cf1 Component Category\cell\pard\intbl\sb50\sa50\f0\b\fs18\cf1 Technology / Specification\cell\pard\intbl\qc\sb50\sa50\f0\b\fs18\cf1 Status\cell\row
+
+\trowd\trgaph90\trqc\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2600\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx8700\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Operating System\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Windows 10/11, macOS 12+, Ubuntu 20.04+ (Cross-Platform Web Browser)\cell\pard\intbl\qc\sb40\sa40\f0\b0\fs18\cf3 Verified\cell\row
+
+\trowd\trgaph90\trqc\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2600\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx8700\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Languages\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 TypeScript (v6.0.3) & JavaScript (ES2022+)\cell\pard\intbl\qc\sb40\sa40\f0\b0\fs18\cf3 Actual\cell\row
+
+\trowd\trgaph90\trqc\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2600\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx8700\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Frontend & Bundler\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 React 19 (v19.2.7), React DOM (v19.2.7), Vite 8 (v8.0.16), @vitejs/plugin-react (v6.0.5)\cell\pard\intbl\qc\sb40\sa40\f0\b0\fs18\cf3 Actual\cell\row
+
+\trowd\trgaph90\trqc\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2600\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx8700\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 3D Graphics & Motion\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Three.js (0.185.1), @react-three/fiber (9.6.1), @react-three/drei (10.7.7), Framer Motion (12.43.0), GSAP (3.15.0)\cell\pard\intbl\qc\sb40\sa40\f0\b0\fs18\cf3 Actual\cell\row
+
+\trowd\trgaph90\trqc\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2600\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx8700\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Generative AI API\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Google Gemini REST API (gemini-2.5-flash, gemini-2.5-pro, gemini-2.0-flash, gemini-1.5-pro/flash)\cell\pard\intbl\qc\sb40\sa40\f0\b0\fs18\cf3 Actual\cell\row
+
+\trowd\trgaph90\trqc\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2600\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx8700\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Browser Web APIs\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Web Speech API (SpeechRecognition & SpeechSynthesis), MediaDevices (getUserMedia), Canvas 2D, WebGL 2.0\cell\pard\intbl\qc\sb40\sa40\f0\b0\fs18\cf3 Actual\cell\row
+
+\trowd\trgaph90\trqc\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2600\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx8700\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Data Persistence\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 IndexedDB, HTML5 LocalStorage API & Local SQLite 3 (node:sqlite / interview_ai.db)\cell\pard\intbl\qc\sb40\sa40\f0\b0\fs18\cf3 Actual\cell\row
+
+\trowd\trgaph90\trqc\clcbpat8\clbrdrb\brdrs\brdrw8\brdrcf11\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2600\clcbpat8\clbrdrb\brdrs\brdrw8\brdrcf11\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx8700\clcbpat8\clbrdrb\brdrs\brdrw8\brdrcf11\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Runtime & UI Icons\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Node.js (v22+ with node:sqlite), Lucide React Icons (v1.29.0), Canvas-Confetti (v1.9.4), Chrome/Edge (v110+)\cell\pard\intbl\qc\sb40\sa40\f0\b0\fs18\cf3 Actual\cell\row
+
+\pard\ql\sb140\sa40\f0\b\fs21\cf2 5.2 Hardware Requirements\par
+\trowd\trgaph90\trqc
+\clbrdrt\brdrs\brdrw10\brdrcf1\clbrdrb\brdrs\brdrw12\brdrcf1\clbrdrl\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf11\clcbpat7\cellx2300
+\clbrdrt\brdrs\brdrw10\brdrcf1\clbrdrb\brdrs\brdrw12\brdrcf1\clbrdrl\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf11\clcbpat7\cellx6200
+\clbrdrt\brdrs\brdrw10\brdrcf1\clbrdrb\brdrs\brdrw12\brdrcf1\clbrdrl\brdrs\brdrw4\brdrcf11\clbrdrr\brdrs\brdrw4\brdrcf11\clcbpat7\cellx10178
+\pard\intbl\sb50\sa50\f0\b\fs18\cf1 Subsystem\cell\pard\intbl\sb50\sa50\f0\b\fs18\cf1 Minimum (Candidate Usage)\cell\pard\intbl\sb50\sa50\f0\b\fs18\cf1 Recommended (Development)\cell\row
+
+\trowd\trgaph90\trqc\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2300\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx6200\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Processor (CPU)\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Intel Core i3 (7th Gen) / AMD Ryzen 3\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Intel Core i5 (10th Gen) / AMD Ryzen 5+\cell\row
+
+\trowd\trgaph90\trqc\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2300\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx6200\clcbpat8\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Memory (RAM) & Disk\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 4 GB RAM, 500 MB free space\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 8 - 16 GB RAM, 5 GB SSD space\cell\row
+
+\trowd\trgaph90\trqc\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2300\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx6200\clbrdrb\brdrs\brdrw4\brdrcf12\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Graphics & Display\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Integrated WebGL 2.0 GPU, 1366x768 HD\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Integrated/Dedicated GPU, 1920x1080 FHD\cell\row
+
+\trowd\trgaph90\trqc\clcbpat8\clbrdrb\brdrs\brdrw8\brdrcf11\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx2300\clcbpat8\clbrdrb\brdrs\brdrw8\brdrcf11\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx6200\clcbpat8\clbrdrb\brdrs\brdrw8\brdrcf11\clbrdrl\brdrs\brdrw4\brdrcf12\clbrdrr\brdrs\brdrw4\brdrcf12\cellx10178
+\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Audio & Camera\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Standard Microphone, Speakers & 720p Webcam\cell\pard\intbl\sb40\sa40\f0\b0\fs18\cf3 Noise-cancelling Headset & 1080p Webcam\cell\row
+
+\pard\ql\sb100\sa0\f0\b\fs18\cf1 Note: \b0\cf3 AI inference runs via Google Gemini cloud REST calls and 3D rendering uses standard WebGL 2.0; no dedicated GPU is required.\par
+
+\page
+
+\pard\ql\sb120\sa80\f0\b\fs24\cf1 6. CONCLUSION & REFERENCES\par
+\pard\ql\sb60\sa40\f0\b\fs21\cf2 6.1 Project Summary\par
+\pard\qj\sb0\sa80\sl260\slmult1\f0\b0\fs20\cf3 The AI-Powered Interview Mock Test and Preparation Platform (Interva.ai) demonstrates how modern web frameworks, 3D WebGL graphics, browser speech/media APIs, and generative language models can work together to prepare engineering students for technical placements. By organizing the user experience into a guided flow—Student Portal Login (Name, USN, College Name), Website Overview, Resume Upload Dashboard, Interview Role Calibration, 3D AI Interview Room, and Feedback Analytics—the platform delivers realistic, accessible mock interview training.\par
+
+\pard\ql\sb80\sa40\f0\b\fs21\cf2 6.2 Implemented Capabilities vs. Current Limitations\par
+\pard\qj\fi-240\li360\sb0\sa50\sl250\slmult1\f0\b\fs19\cf1 - Fully Implemented Capabilities: \b0\cf3 React 19 + TypeScript SPA; Student Login (Name, USN, College Name); 3D Landing Overview; Resume Upload & ATS Calibration Dashboard; 24+ Interview Role tracks & 6 simulation modes; Three.js 3D avatar; Web Speech STT/TTS; Google Gemini 2.5 adaptive questioning; Jaccard anti-memorization filtering; speech & gaze coaching HUD; 5-language Coding Sandbox; radar feedback & progress dashboards; and local IndexedDB, LocalStorage & SQLite 3 (interview_ai.db) persistence.\par
+\pard\qj\fi-240\li360\sb0\sa80\sl250\slmult1\f0\b\fs19\cf1 - Current Limitations: \b0\cf3 Operates locally with browser storage and Vite dev-server SQLite 3 rather than a centralized cloud server for multi-device institutional syncing; non-JS coding sandbox submissions use AI evaluation instead of isolated remote Docker compiler containers.\par
+
+\pard\ql\sb80\sa40\f0\b\fs21\cf2 6.3 Future Scope\par
+\pard\qj\fi-240\li360\sb0\sa40\sl250\slmult1\f0\b\fs19\cf1 - Cloud Multi-Tenant Backend: \b0\cf3 Deploy centralized Node.js/PostgreSQL APIs for institutional placement cell dashboards and cross-device sync.\par
+\pard\qj\fi-240\li360\sb0\sa40\sl250\slmult1\f0\b\fs19\cf1 - Containerized Remote Code Execution: \b0\cf3 Integrate Judge0 / Docker sandboxes to compile and execute C, C++, Java, and Python against automated test suites.\par
+\pard\qj\fi-240\li360\sb0\sa100\sl250\slmult1\f0\b\fs19\cf1 - Collaborative Peer Interviews: \b0\cf3 Add WebRTC peer-to-peer mock interview rooms with AI co-pilot evaluation.\par
+
+\pard\ql\sb100\sa60\f0\b\fs24\cf1 REFERENCES\par
+\pard\qj\sb0\sa40\f0\b0\fs17\cf3 1. Google DeepMind, "Gemini: A Family of Highly Capable Multimodal Models," Technical Report, Google Research, 2024. https://ai.google.dev/gemini-api/docs\par
+\pard\qj\sb0\sa40\f0\b0\fs17\cf3 2. Meta Platforms, "React 19 Documentation & Concurrent Rendering Architecture," 2024. https://react.dev\par
+\pard\qj\sb0\sa40\f0\b0\fs17\cf3 3. W3C, "Web Speech API Specification," W3C Community Group Report, 2023. https://www.w3.org/TR/webspeechapi/\par
+\pard\qj\sb0\sa40\f0\b0\fs17\cf3 4. Mr.doob, "Three.js: JavaScript 3D Library," 2024. https://threejs.org\par
+\pard\qj\sb0\sa40\f0\b0\fs17\cf3 5. Visvesvaraya Technological University (VTU), "Curriculum and Guidelines for Undergraduate CSE Degree Program," Belagavi, Karnataka.\par
+}

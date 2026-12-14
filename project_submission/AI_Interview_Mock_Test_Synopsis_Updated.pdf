@@ -1,0 +1,1460 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [7 0 R 9 0 R 11 0 R 13 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Italic >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 5071 >>
+stream
+BT
+/F4 16 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 172.52 775.89 Tm
+(KVG COLLEGE OF ENGINEERING) Tj
+ET
+BT
+/F1 10 Tf
+0.280 0.340 0.410 rg
+1 0 0 1 183.19 755.89 Tm
+(Kurunjibag, Sullia, Dakshina Kannada, Karnataka - 574 327) Tj
+ET
+BT
+/F3 9 Tf
+0.350 0.400 0.480 rg
+1 0 0 1 126.50 741.89 Tm
+(\(Approved by AICTE, New Delhi & Affiliated to Visvesvaraya Technological University, Belagavi\)) Tj
+ET
+BT
+/F4 11.5 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 134.57 725.89 Tm
+(DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING) Tj
+ET
+q
+0.170 0.420 0.690 RG
+1.5 w
+46.00 711.89 m 549.28 711.89 l S
+Q
+BT
+/F4 13.5 Tf
+0.450 0.260 0.060 rg
+1 0 0 1 229.74 685.89 Tm
+(PROJECT SYNOPSIS) Tj
+ET
+q
+0.940 0.960 0.980 rg
+0.800 0.840 0.880 RG
+0.75 w
+46.00 624.29 503.28 41.60 re
+B
+Q
+q
+0.170 0.420 0.690 rg
+46.00 624.29 3.50 41.60 re
+f
+Q
+BT
+/F4 9.6 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 58.00 650.89 Tm
+(PROJECT TITLE:) Tj
+ET
+BT
+/F1 9 Tf
+0.180 0.220 0.280 rg
+1 0 0 1 58.00 636.89 Tm
+(AI-POWERED INTERVIEW MOCK TEST AND PREPARATION PLATFORM \(Interva.ai\)) Tj
+ET
+BT
+/F3 10 Tf
+0.280 0.340 0.410 rg
+1 0 0 1 143.39 602.29 Tm
+(A Project Synopsis submitted in partial fulfilment of the academic requirements) Tj
+ET
+BT
+/F3 10 Tf
+0.280 0.340 0.410 rg
+1 0 0 1 145.94 588.29 Tm
+(for the degree of Bachelor of Engineering in Computer Science and Engineering) Tj
+ET
+BT
+/F3 10 Tf
+0.280 0.340 0.410 rg
+1 0 0 1 197.64 574.29 Tm
+(of Visvesvaraya Technological University, Belagavi) Tj
+ET
+q
+0.930 0.950 0.970 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 538.29 180.00 22.00 re
+B
+Q
+BT
+/F4 9.5 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 52.00 548.29 Tm
+(Field) Tj
+ET
+q
+0.930 0.950 0.970 rg
+0.780 0.820 0.870 RG
+0.6 w
+226.00 538.29 323.28 22.00 re
+B
+Q
+BT
+/F4 9.5 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 232.00 548.29 Tm
+(Details) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 517.29 180.00 22.00 re
+B
+Q
+BT
+/F1 9.5 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 527.29 Tm
+(Student Name\(s\)) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+226.00 517.29 323.28 22.00 re
+B
+Q
+BT
+/F4 9.5 Tf
+0.770 0.190 0.190 rg
+1 0 0 1 232.00 527.29 Tm
+([INSERT STUDENT NAME\(S\)]) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 496.29 180.00 22.00 re
+B
+Q
+BT
+/F1 9.5 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 506.29 Tm
+(University Seat No. \(USN\)) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+226.00 496.29 323.28 22.00 re
+B
+Q
+BT
+/F4 9.5 Tf
+0.770 0.190 0.190 rg
+1 0 0 1 232.00 506.29 Tm
+([INSERT USN NUMBER\(S\)]) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 475.29 180.00 22.00 re
+B
+Q
+BT
+/F1 9.5 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 485.29 Tm
+(College Name) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+226.00 475.29 323.28 22.00 re
+B
+Q
+BT
+/F1 9.5 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 232.00 485.29 Tm
+(KVG College of Engineering, Sullia) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 454.29 180.00 22.00 re
+B
+Q
+BT
+/F1 9.5 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 464.29 Tm
+(Program / Branch) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+226.00 454.29 323.28 22.00 re
+B
+Q
+BT
+/F1 9.5 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 232.00 464.29 Tm
+(B.E. in Computer Science & Engineering) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 433.29 180.00 22.00 re
+B
+Q
+BT
+/F1 9.5 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 443.29 Tm
+(Project Guide) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+226.00 433.29 323.28 22.00 re
+B
+Q
+BT
+/F4 9.5 Tf
+0.770 0.190 0.190 rg
+1 0 0 1 232.00 443.29 Tm
+([INSERT GUIDE NAME, DESIGNATION]) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 412.29 180.00 22.00 re
+B
+Q
+BT
+/F1 9.5 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 422.29 Tm
+(Department) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+226.00 412.29 323.28 22.00 re
+B
+Q
+BT
+/F1 9.5 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 232.00 422.29 Tm
+(Department of Computer Science and Engineering) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 391.29 180.00 22.00 re
+B
+Q
+BT
+/F1 9.5 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 401.29 Tm
+(Academic Year) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+226.00 391.29 323.28 22.00 re
+B
+Q
+BT
+/F1 9.5 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 232.00 401.29 Tm
+(2026 - 2027) Tj
+ET
+q
+0.800 0.840 0.880 RG
+0.75 w
+46.00 349.29 m 549.28 349.29 l S
+Q
+BT
+/F2 9.5 Tf
+0.200 0.250 0.320 rg
+1 0 0 1 56.00 329.29 Tm
+(Signature of Student\(s\)) Tj
+ET
+BT
+/F2 9.5 Tf
+0.200 0.250 0.320 rg
+1 0 0 1 344.28 329.29 Tm
+(Project Co-ordinator / HOD \(Dept. of CS&E\)) Tj
+ET
+BT
+/F4 9.5 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 162.93 289.29 Tm
+(DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING) Tj
+ET
+BT
+/F4 9.5 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 151.82 276.29 Tm
+(KVG COLLEGE OF ENGINEERING, SULLIA - 574 327 | 2026 - 2027) Tj
+ET
+BT /F1 8 Tf 0.44 0.50 0.59 rg
+1 0 0 1 46.00 816.89 Tm
+(Interva.ai | AI-Powered Interview Mock Test and Preparation Platform) Tj ET
+q 0.82 0.85 0.90 RG 0.5 w 46.00 810.89 m 549.28 810.89 l S Q
+q 0.82 0.85 0.90 RG 0.5 w 46.00 38 m 549.28 38 l S Q
+BT /F1 8 Tf 0.44 0.50 0.59 rg
+1 0 0 1 174.56 26 Tm
+(Department of Computer Science & Engineering | Project Synopsis | Page 1 of 4) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 7321 >>
+stream
+BT
+/F4 11.2 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 46.00 784.89 Tm
+(1. ABSTRACT) Tj
+ET
+q
+0.170 0.420 0.690 RG
+1.1 w
+46.00 779.89 m 549.28 779.89 l S
+Q
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 766.89 Tm
+(Securing software engineering roles in campus placement drives requires undergraduate students to demonstrate strong computer) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 753.49 Tm
+(science fundamentals alongside verbal articulation clarity, problem-solving under pressure, and composure. Traditional preparation) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 740.09 Tm
+(paradigms face major gaps: one-on-one human mentoring is costly and difficult to scale; competitive coding platforms evaluate) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 726.69 Tm
+(syntax without spoken architectural justification; and static question banks lack dynamic follow-up probing.) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 709.79 Tm
+(To address these challenges, this project presents Interva.ai, an AI-Powered Interview Mock Test and Preparation Platform built) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 696.39 Tm
+(with React 19, TypeScript, Vite 8, Three.js / React Three Fiber, Framer Motion, and Google Gemini AI. The platform guides) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 682.99 Tm
+(students through a structured workflow: \(1\) a glassmorphic Student Portal Login capturing Full Name, USN, and College Name; \(2\)) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 669.59 Tm
+(an interactive 3D Website Overview; \(3\) a Candidate Dashboard featuring Resume-Aware Calibration \(uploading PDF/TXT/DOCX) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 656.19 Tm
+(resumes for ATS skill extraction and readiness tracking\); \(4\) an Interview Role & Calibration stage spanning 24+ engineering roles, 6) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 642.79 Tm
+(simulation modes, job-description matching, and an 8-level adaptive difficulty scale; \(5\) a Live 3D Interview Chamber with Web) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 629.39 Tm
+(Speech API voice interaction \(STT/TTS\), a 5-language Coding Sandbox, and real-time speech/attention telemetry; and \(6\) a) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 615.99 Tm
+(Feedback & Progress Dashboard.) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 599.09 Tm
+(Student profiles, login audits, and session transcripts are persisted locally via IndexedDB, HTML5 LocalStorage, and a local SQLite) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 585.69 Tm
+(3 database \(interview_ai.db\). During live sessions, a Jaccard token-overlap anti-memorization engine prevents question repetition) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 572.29 Tm
+(while curated offline question fallbacks ensure uninterrupted practice.) Tj
+ET
+q
+0.940 0.960 0.980 rg
+0.800 0.840 0.880 RG
+0.75 w
+46.00 485.99 503.28 79.40 re
+B
+Q
+q
+0.170 0.420 0.690 rg
+46.00 485.99 3.50 79.40 re
+f
+Q
+BT
+/F4 9.6 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 58.00 550.39 Tm
+(Core Technical Pillars of Interva.ai:) Tj
+ET
+BT
+/F1 9 Tf
+0.180 0.220 0.280 rg
+1 0 0 1 58.00 536.39 Tm
+(- Guided Flow: Student Login \(Name, USN, College\) -> Website Overview -> Resume Dashboard -> Interview Role & Chamber.) Tj
+ET
+BT
+/F1 9 Tf
+0.180 0.220 0.280 rg
+1 0 0 1 58.00 523.79 Tm
+(- Modalities: Real-time Voice \(Web Speech STT/TTS\), 5-Language Coding Sandbox, and 3D Holographic AI Avatar.) Tj
+ET
+BT
+/F1 9 Tf
+0.180 0.220 0.280 rg
+1 0 0 1 58.00 511.19 Tm
+(- AI & Quality: Google Gemini 2.5 REST API, Multi-turn Adaptive Prompting, Jaccard Anti-Memorization & Offline Fallback.) Tj
+ET
+BT
+/F1 9 Tf
+0.180 0.220 0.280 rg
+1 0 0 1 58.00 498.59 Tm
+(- Persistence & Analytics: IndexedDB + LocalStorage + SQLite 3 \(interview_ai.db\), Radar Diagnostics & Study Guides.) Tj
+ET
+BT
+/F4 11.2 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 46.00 470.99 Tm
+(2. INTRODUCTION, SCOPE & OBJECTIVES) Tj
+ET
+q
+0.170 0.420 0.690 RG
+1.1 w
+46.00 465.99 m 549.28 465.99 l S
+Q
+BT
+/F4 10 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 46.00 450.99 Tm
+(2.1 Brief Introduction & Problem Statement) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 437.99 Tm
+(Campus placement pipelines evaluate candidates across resume screening, DSA, core CS subjects \(DBMS, OS, CN, OOP\), system) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 424.59 Tm
+(design, and behavioral rounds. Students often face an "execution gap" during live interviews due to anxiety and lack of structured) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 411.19 Tm
+(rehearsal. Interva.ai bridges this gap with an on-demand, resume-aware, adaptive AI mock interview simulator running directly in) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 397.79 Tm
+(modern web browsers.) Tj
+ET
+BT
+/F4 10 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 46.00 378.89 Tm
+(2.2 Scope of the Project) Tj
+ET
+BT
+/F2 9.4 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 50.00 365.89 Tm
+(-) Tj
+ET
+BT
+1 0 0 1 60.00 365.89 Tm
+/F2 9.4 Tf
+0.100 0.210 0.360 rg
+(Target Audience: ) Tj
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+(Undergraduate engineering students, campus placement candidates, and early-career software developers.) Tj
+ET
+BT
+/F2 9.4 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 50.00 350.89 Tm
+(-) Tj
+ET
+BT
+1 0 0 1 60.00 350.89 Tm
+/F2 9.4 Tf
+0.100 0.210 0.360 rg
+(Supported Tracks & Roles: ) Tj
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+(24+ engineering tracks \(Software Engineer, Frontend, Backend, Full Stack, ML/AI, DevOps, etc.\)) Tj
+ET
+BT
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 60.00 337.89 Tm
+(across 6 engines: Technical, Coding, HR/Behavioral \(STAR\), System Design, Full Mock, and Resume-Based.) Tj
+ET
+BT
+/F2 9.4 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 50.00 322.89 Tm
+(-) Tj
+ET
+BT
+1 0 0 1 60.00 322.89 Tm
+/F2 9.4 Tf
+0.100 0.210 0.360 rg
+(Implemented Scope: ) Tj
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+(Student Portal Login \(Name, USN, College Name\); 3D Landing Overview; Resume Upload & ATS Calibration) Tj
+ET
+BT
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 60.00 309.89 Tm
+(Dashboard; Role & JD Alignment; 3D AI Avatar Interview Room; Web Speech STT/TTS; Gemini 2.5 adaptive questioning; Jaccard) Tj
+ET
+BT
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 60.00 296.89 Tm
+(anti-memorization; offline fallback bank; Coding Sandbox; speech/gaze coaching HUD; Feedback & Progress Dashboards; and local) Tj
+ET
+BT
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 60.00 283.89 Tm
+(IndexedDB, LocalStorage & SQLite 3 persistence.) Tj
+ET
+BT
+/F2 9.4 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 50.00 268.89 Tm
+(-) Tj
+ET
+BT
+1 0 0 1 60.00 268.89 Tm
+/F2 9.4 Tf
+0.100 0.210 0.360 rg
+(Delimited Scope: ) Tj
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+(Operates locally with browser storage and Vite dev-server SQLite 3 rather than a centralized cloud server;) Tj
+ET
+BT
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 60.00 255.89 Tm
+(non-JS coding sandbox submissions use AI complexity evaluation instead of remote Docker execution.) Tj
+ET
+BT /F1 8 Tf 0.44 0.50 0.59 rg
+1 0 0 1 46.00 816.89 Tm
+(Interva.ai | AI-Powered Interview Mock Test and Preparation Platform) Tj ET
+q 0.82 0.85 0.90 RG 0.5 w 46.00 810.89 m 549.28 810.89 l S Q
+q 0.82 0.85 0.90 RG 0.5 w 46.00 38 m 549.28 38 l S Q
+BT /F1 8 Tf 0.44 0.50 0.59 rg
+1 0 0 1 174.56 26 Tm
+(Department of Computer Science & Engineering | Project Synopsis | Page 2 of 4) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 8024 >>
+stream
+BT
+/F4 10 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 46.00 787.89 Tm
+(2.3 Objectives) Tj
+ET
+BT
+/F2 9.4 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 50.00 774.89 Tm
+(-) Tj
+ET
+BT
+1 0 0 1 60.00 774.89 Tm
+/F2 9.4 Tf
+0.100 0.210 0.360 rg
+(Streamlined Student Onboarding: ) Tj
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+(Capture Student Name, USN, and College Name cleanly on the initial login portal before entering) Tj
+ET
+BT
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 60.00 761.89 Tm
+(the platform.) Tj
+ET
+BT
+/F2 9.4 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 50.00 746.89 Tm
+(-) Tj
+ET
+BT
+1 0 0 1 60.00 746.89 Tm
+/F2 9.4 Tf
+0.100 0.210 0.360 rg
+(Resume-Aware Calibration: ) Tj
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+(Extract skills and missing keywords from uploaded resumes to tailor technical questioning.) Tj
+ET
+BT
+/F2 9.4 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 50.00 731.89 Tm
+(-) Tj
+ET
+BT
+1 0 0 1 60.00 731.89 Tm
+/F2 9.4 Tf
+0.100 0.210 0.360 rg
+(Adaptive & Non-Repetitive Q&A: ) Tj
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+(Dynamically adjust difficulty across 8 levels \(Beginner to Expert\) with Jaccard similarity filtering.) Tj
+ET
+BT
+/F2 9.4 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 50.00 716.89 Tm
+(-) Tj
+ET
+BT
+1 0 0 1 60.00 716.89 Tm
+/F2 9.4 Tf
+0.100 0.210 0.360 rg
+(Multimodal Coaching & Coding: ) Tj
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+(Track WPM, filler words, and webcam attention alongside an embedded 5-language coding) Tj
+ET
+BT
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 60.00 703.89 Tm
+(sandbox.) Tj
+ET
+BT
+/F2 9.4 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 50.00 688.89 Tm
+(-) Tj
+ET
+BT
+1 0 0 1 60.00 688.89 Tm
+/F2 9.4 Tf
+0.100 0.210 0.360 rg
+(Actionable Feedback & Trends: ) Tj
+/F1 9.4 Tf
+0.140 0.170 0.220 rg
+(Produce weighted radar scores, hiring verdicts, study guides, and longitudinal progress charts.) Tj
+ET
+BT
+/F4 11.2 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 46.00 668.89 Tm
+(3. METHODOLOGY & SYSTEM ARCHITECTURE) Tj
+ET
+q
+0.170 0.420 0.690 RG
+1.1 w
+46.00 663.89 m 549.28 663.89 l S
+Q
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 650.89 Tm
+(The platform coordinates user authentication, resume calibration, role selection, browser media APIs, Google Gemini LLMs, and) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 637.49 Tm
+(local database persistence through an 8-stage execution pipeline:) Tj
+ET
+q
+0.930 0.950 0.970 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 608.39 145.00 20.20 re
+B
+Q
+BT
+/F4 8.6 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 52.00 616.59 Tm
+(Stage) Tj
+ET
+q
+0.930 0.950 0.970 rg
+0.780 0.820 0.870 RG
+0.6 w
+191.00 608.39 358.28 20.20 re
+B
+Q
+BT
+/F4 8.6 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 197.00 616.59 Tm
+(Module / Implemented Workflow) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 577.99 145.00 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 597.39 Tm
+(1. Student Portal Login) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+191.00 577.99 358.28 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 597.39 Tm
+(LoginPage.tsx captures Full Name, USN, and College Name; authService.ts saves session & audit) Tj
+ET
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 586.19 Tm
+(log in IndexedDB and SQLite 3 \(interview_ai.db\).) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 547.59 145.00 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 566.99 Tm
+(2. Website Overview) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+191.00 547.59 358.28 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 566.99 Tm
+(LandingPage.tsx renders the interactive 3D AI Recruiter hero scene and platform features) Tj
+ET
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 555.79 Tm
+(immediately after login.) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 517.19 145.00 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 536.59 Tm
+(3. Dashboard & Resume) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+191.00 517.19 358.28 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 536.59 Tm
+(Dashboard.tsx displays readiness ring, skill radar, past history, and Resume Upload) Tj
+ET
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 525.39 Tm
+(\(PDF/TXT/DOCX\) for ATS skill extraction.) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 486.79 145.00 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 506.19 Tm
+(4. Interview Role & Setup) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+191.00 486.79 358.28 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 506.19 Tm
+(InterviewSetup.tsx provides Target Interview Role selection \(24+ tracks\), 6 Interview Modes, JD) Tj
+ET
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 494.99 Tm
+(Analyzer, Difficulty \(1-8\), and mic/camera checks.) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 456.39 145.00 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 475.79 Tm
+(5. 3D Interview Room) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+191.00 456.39 358.28 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 475.79 Tm
+(InterviewRoom.tsx renders the Three.js 3D AI Avatar \(AIAvatar.tsx\) and vocalizes questions using) Tj
+ET
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 464.59 Tm
+(Web Speech Synthesis \(TTS\).) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 425.99 145.00 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 445.39 Tm
+(6. Speech & Vision HUD) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+191.00 425.99 358.28 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 445.39 Tm
+(Transcribes spoken answers via Web Speech STT, monitors Words Per Minute \(WPM\) and filler) Tj
+ET
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 434.19 Tm
+(words, and estimates webcam attention.) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 395.59 145.00 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 414.99 Tm
+(7. Adaptive AI & Coding) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+191.00 395.59 358.28 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 414.99 Tm
+(geminiService.ts scores accuracy \(0-100\), branches follow-ups, enforces Jaccard uniqueness, and) Tj
+ET
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 403.79 Tm
+(supports a 5-language CodingSandbox.tsx.) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 365.19 145.00 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 384.59 Tm
+(8. Feedback & Progress) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+191.00 365.19 358.28 31.40 re
+B
+Q
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 384.59 Tm
+(FeedbackDashboard.tsx generates radar charts, hiring verdict, and study guides;) Tj
+ET
+BT
+/F1 8.6 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 197.00 373.39 Tm
+(ProgressComparison.tsx tracks cross-session growth.) Tj
+ET
+BT
+/F4 10 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 46.00 353.19 Tm
+(3.1 Architectural Layers) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 340.19 Tm
+(\(1\) Presentation Tier \(React 19 SPA orchestrated in app.tsx\); \(2\) 3D Visualization Tier \(Three.js, @react-three/fiber,) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 326.79 Tm
+(@react-three/drei, GSAP\); \(3\) Multimodal Media Tier \(Web Speech API STT/TTS, MediaDevices webcam/mic streams\); \(4\) AI) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 313.39 Tm
+(Controller & Validation Tier \(geminiService.ts, promptArchitecture.ts, interviewTaxonomy.ts, questionValidationEngine.ts, offline) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 299.99 Tm
+(questionDatabase.ts\); and \(5\) Persistence Tier \(AuthContext.tsx, localDatabase.ts, interviewStorage.ts, sqliteService.js\).) Tj
+ET
+BT /F1 8 Tf 0.44 0.50 0.59 rg
+1 0 0 1 46.00 816.89 Tm
+(Interva.ai | AI-Powered Interview Mock Test and Preparation Platform) Tj ET
+q 0.82 0.85 0.90 RG 0.5 w 46.00 810.89 m 549.28 810.89 l S Q
+q 0.82 0.85 0.90 RG 0.5 w 46.00 38 m 549.28 38 l S Q
+BT /F1 8 Tf 0.44 0.50 0.59 rg
+1 0 0 1 174.56 26 Tm
+(Department of Computer Science & Engineering | Project Synopsis | Page 3 of 4) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents 14 0 R >>
+endobj
+14 0 obj
+<< /Length 6528 >>
+stream
+BT
+/F4 11.2 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 46.00 784.89 Tm
+(4. SYSTEM REQUIREMENTS) Tj
+ET
+q
+0.170 0.420 0.690 RG
+1.1 w
+46.00 779.89 m 549.28 779.89 l S
+Q
+q
+0.930 0.950 0.970 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 754.39 140.00 20.50 re
+B
+Q
+BT
+/F4 8.7 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 52.00 762.89 Tm
+(Category) Tj
+ET
+q
+0.930 0.950 0.970 rg
+0.780 0.820 0.870 RG
+0.6 w
+186.00 754.39 363.28 20.50 re
+B
+Q
+BT
+/F4 8.7 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 192.00 762.89 Tm
+(Verified Specification / Technology) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 734.89 140.00 20.50 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 743.39 Tm
+(Frontend & Language) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+186.00 734.89 363.28 20.50 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 192.00 743.39 Tm
+(React 19 \(v19.2.7\), TypeScript \(v6.0.3\), Vite 8 \(v8.0.16\), Framer Motion \(v12.43.0\)) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 703.89 140.00 32.00 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 723.89 Tm
+(3D Graphics & UI) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+186.00 703.89 363.28 32.00 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 192.00 723.89 Tm
+(Three.js \(v0.185.1\), @react-three/fiber \(v9.6.1\), @react-three/drei \(v10.7.7\), GSAP \(v3.15.0\),) Tj
+ET
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 192.00 712.39 Tm
+(Lucide React) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 672.89 140.00 32.00 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 692.89 Tm
+(Generative AI Engine) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+186.00 672.89 363.28 32.00 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 192.00 692.89 Tm
+(Google Gemini REST API \(gemini-2.5-pro, gemini-2.5-flash, gemini-2.0-flash\) with offline) Tj
+ET
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 192.00 681.39 Tm
+(question bank fallback) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 641.89 140.00 32.00 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 661.89 Tm
+(Browser Media APIs) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+186.00 641.89 363.28 32.00 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 192.00 661.89 Tm
+(Web Speech API \(SpeechRecognition & SpeechSynthesis\), MediaDevices \(getUserMedia\), Canvas) Tj
+ET
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 192.00 650.39 Tm
+(2D, WebGL 2.0) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 622.39 140.00 20.50 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 630.89 Tm
+(Data Persistence) Tj
+ET
+q
+1.000 1.000 1.000 rg
+0.780 0.820 0.870 RG
+0.6 w
+186.00 622.39 363.28 20.50 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 192.00 630.89 Tm
+(IndexedDB, HTML5 LocalStorage API & Local SQLite 3 \(node:sqlite / interview_ai.db\)) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+46.00 591.39 140.00 32.00 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 52.00 611.39 Tm
+(Hardware \(Minimum\)) Tj
+ET
+q
+0.970 0.980 0.990 rg
+0.780 0.820 0.870 RG
+0.6 w
+186.00 591.39 363.28 32.00 re
+B
+Q
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 192.00 611.39 Tm
+(Intel Core i3 / AMD Ryzen 3, 4 GB RAM, Integrated WebGL 2.0 GPU \(no dedicated GPU needed\),) Tj
+ET
+BT
+/F1 8.7 Tf
+0.150 0.190 0.250 rg
+1 0 0 1 192.00 599.89 Tm
+(Mic, Speakers, 720p Webcam, Chrome/Edge v110+) Tj
+ET
+BT
+/F4 11.2 Tf
+0.100 0.210 0.360 rg
+1 0 0 1 46.00 576.39 Tm
+(5. CONCLUSION, FUTURE SCOPE & REFERENCES) Tj
+ET
+q
+0.170 0.420 0.690 RG
+1.1 w
+46.00 571.39 m 549.28 571.39 l S
+Q
+BT
+1 0 0 1 46.00 558.39 Tm
+/F2 9.6 Tf
+0.100 0.210 0.360 rg
+(Conclusion: ) Tj
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+(Interva.ai demonstrates how modern React web engineering, 3D WebGL visualization, browser speech/media APIs, and) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 544.99 Tm
+(Google Gemini AI can combine into an effective, accessible placement preparation studio. With its structured progression from) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 531.59 Tm
+(Student Login and Resume Calibration to Interview Role selection and Live AI Evaluation, students gain practical experience and) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 518.19 Tm
+(objective diagnostics.) Tj
+ET
+BT
+1 0 0 1 46.00 501.29 Tm
+/F2 9.6 Tf
+0.100 0.210 0.360 rg
+(Current Limitations: ) Tj
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+(The platform currently runs locally using browser IndexedDB/LocalStorage and local Vite SQLite 3 storage,) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 487.89 Tm
+(with client-side JS execution and AI complexity analysis for compiled languages.) Tj
+ET
+BT
+1 0 0 1 46.00 470.99 Tm
+/F2 9.6 Tf
+0.100 0.210 0.360 rg
+(Future Scope: ) Tj
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+(Future enhancements include deploying a centralized Node.js/PostgreSQL cloud backend for institutional placement) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 457.59 Tm
+(cell dashboards, integrating isolated Docker/Judge0 remote code execution containers, and adding WebRTC peer-to-peer mock) Tj
+ET
+BT
+/F1 9.6 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 444.19 Tm
+(interview rooms.) Tj
+ET
+BT
+/F4 10 Tf
+0.170 0.420 0.690 rg
+1 0 0 1 46.00 425.29 Tm
+(References) Tj
+ET
+BT
+/F1 8.8 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 412.29 Tm
+(1. Google DeepMind, "Gemini API Documentation & Multimodal Models," Google AI for Developers, 2024.) Tj
+ET
+BT
+/F1 8.8 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 400.49 Tm
+(https://ai.google.dev/gemini-api/docs) Tj
+ET
+BT
+/F1 8.8 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 385.19 Tm
+(2. Meta Platforms, "React 19 Documentation & Concurrent Rendering Architecture," 2024. https://react.dev) Tj
+ET
+BT
+/F1 8.8 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 369.89 Tm
+(3. W3C, "Web Speech API Specification," W3C Community Group Report, 2023. https://www.w3.org/TR/webspeechapi/) Tj
+ET
+BT
+/F1 8.8 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 354.59 Tm
+(4. Mr.doob, "Three.js: JavaScript 3D Library," 2024. https://threejs.org) Tj
+ET
+BT
+/F1 8.8 Tf
+0.140 0.170 0.220 rg
+1 0 0 1 46.00 339.29 Tm
+(5. Visvesvaraya Technological University \(VTU\), "B.E. Computer Science & Engineering Curriculum Guidelines," Belagavi.) Tj
+ET
+BT /F1 8 Tf 0.44 0.50 0.59 rg
+1 0 0 1 46.00 816.89 Tm
+(Interva.ai | AI-Powered Interview Mock Test and Preparation Platform) Tj ET
+q 0.82 0.85 0.90 RG 0.5 w 46.00 810.89 m 549.28 810.89 l S Q
+q 0.82 0.85 0.90 RG 0.5 w 46.00 38 m 549.28 38 l S Q
+BT /F1 8 Tf 0.44 0.50 0.59 rg
+1 0 0 1 174.56 26 Tm
+(Department of Computer Science & Engineering | Project Synopsis | Page 4 of 4) Tj ET
+endstream
+endobj
+xref
+0 15
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000135 00000 n 
+0000000207 00000 n 
+0000000278 00000 n 
+0000000351 00000 n 
+0000000426 00000 n 
+0000000588 00000 n 
+0000005711 00000 n 
+0000005874 00000 n 
+0000013248 00000 n 
+0000013412 00000 n 
+0000021489 00000 n 
+0000021653 00000 n 
+trailer
+<< /Size 15 /Root 1 0 R >>
+startxref
+28234
+%%EOF

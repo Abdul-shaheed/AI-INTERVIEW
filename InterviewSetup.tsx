@@ -12,7 +12,8 @@ import {
 } from './interviewTaxonomy';
 import InterviewModeSelector from './InterviewModeSelector';
 import JobDescriptionAnalyzer from './JobDescriptionAnalyzer';
-import { Briefcase, Sparkles, Check, FileText } from 'lucide-react';
+import { Briefcase, Sparkles, Check, FileText, GraduationCap, Building, User } from 'lucide-react';
+import { useAuth } from './AuthContext';
 
 interface InterviewSetupProps {
   onBack: () => void;
@@ -41,8 +42,17 @@ interface InterviewSetupProps {
 }
 
 export default function InterviewSetup({ onBack, onStartInterview, calibratedSkills, onPreFetchFirstQuestion, resumeReport }: InterviewSetupProps) {
-  const [role, setRole] = useState('Software Engineer');
+  const { user } = useAuth();
+  const [role, setRole] = useState(() =>
+    user?.targetRole && ROLE_PROFILES[user.targetRole] ? user.targetRole : 'Software Engineer'
+  );
   const [trackMode, setTrackMode] = useState<InterviewTrackMode>(resumeReport ? 'RESUME_BASED' : 'TECHNICAL');
+
+  useEffect(() => {
+    if (user?.targetRole && ROLE_PROFILES[user.targetRole]) {
+      setRole(user.targetRole);
+    }
+  }, [user]);
   const [mode, setMode] = useState<'VOICE' | 'CODING'>('VOICE');
   const [selectedInterviewer, setSelectedInterviewer] = useState('Strict');
   const [isRecruiterMode, setIsRecruiterMode] = useState(false);
@@ -296,8 +306,82 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
             <button className="btn-premium btn-premium-secondary" onClick={onBack} style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
               ← Back
             </button>
-            <h2 style={{ fontSize: '1.75rem', fontWeight: 800 }}>Calibrate Interview Simulator</h2>
+            <div style={{ textAlign: 'center' }}>
+              <h2 style={{ fontSize: '1.75rem', fontWeight: 800 }}>Select Interview Role &amp; Calibrate</h2>
+              {user && (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', marginTop: '6px', padding: '4px 12px', borderRadius: '100px', backgroundColor: 'rgba(139, 92, 246, 0.12)', border: '1px solid rgba(139, 92, 246, 0.25)', fontSize: '0.78rem' }}>
+                  <GraduationCap size={14} style={{ color: 'hsl(var(--accent-primary))' }} />
+                  <span style={{ fontWeight: 600, color: 'hsl(var(--text-bright))' }}>{user.fullName}</span>
+                  {user.studentId && <span style={{ color: 'hsl(var(--accent-secondary))' }}>({user.studentId})</span>}
+                  {user.collegeName && <span style={{ color: 'hsl(var(--text-muted))' }}>• {user.collegeName}</span>}
+                </div>
+              )}
+            </div>
             <div style={{ width: '70px' }} />
+          </div>
+
+          {/* Highlighted Interview Role Selection */}
+          <div
+            style={{
+              marginBottom: '24px',
+              padding: '18px 20px',
+              borderRadius: '16px',
+              background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(6, 182, 212, 0.06) 100%)',
+              border: '1px solid rgba(139, 92, 246, 0.3)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
+              <div>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'hsl(var(--text-bright))', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Briefcase size={17} style={{ color: 'hsl(var(--accent-primary))' }} />
+                  Target Interview Role
+                </h3>
+                <p style={{ fontSize: '0.8rem', color: 'hsl(var(--text-muted))', marginTop: '2px' }}>
+                  Choose the role you are interviewing for. Questions, rubric, and difficulty adapt to this track.
+                </p>
+              </div>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'hsl(var(--accent-secondary))', padding: '4px 10px', borderRadius: '999px', background: 'rgba(6, 182, 212, 0.12)', border: '1px solid rgba(6, 182, 212, 0.25)' }}>
+                {ROLE_PROFILES[role]?.name || role}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+              {['Software Engineer', 'Frontend Developer', 'Backend Developer', 'Full Stack Developer'].map((quickRole) => {
+                if (!ROLE_PROFILES[quickRole]) return null;
+                const active = role === quickRole;
+                return (
+                  <button
+                    key={quickRole}
+                    type="button"
+                    onClick={() => setRole(quickRole)}
+                    style={{
+                      padding: '7px 14px',
+                      borderRadius: '10px',
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      border: active ? '1px solid hsl(var(--accent-primary))' : '1px solid rgba(255, 255, 255, 0.1)',
+                      background: active ? 'rgba(139, 92, 246, 0.24)' : 'rgba(255, 255, 255, 0.03)',
+                      color: active ? '#fff' : 'hsl(var(--text-main))',
+                    }}
+                  >
+                    {quickRole}
+                  </button>
+                );
+              })}
+            </div>
+
+            <select value={role} onChange={(e) => setRole(e.target.value)} style={styles.select}>
+              {Object.entries(rolesByDomain).map(([domain, rolesList]) => (
+                <optgroup key={domain} label={domain}>
+                  {rolesList.map(r => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
           </div>
           
           {/* Phase 1: Professional Interview Mode Selection System */}
@@ -418,23 +502,7 @@ export default function InterviewSetup({ onBack, onStartInterview, calibratedSki
           </div>
 
           <div style={styles.settingsGrid}>
-            {/* 1. Target Role (24+ Roles) */}
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Target Engineering Role (24+ Tracks)</label>
-              <select value={role} onChange={(e) => setRole(e.target.value)} style={styles.select}>
-                {Object.entries(rolesByDomain).map(([domain, rolesList]) => (
-                  <optgroup key={domain} label={domain}>
-                    {rolesList.map(r => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </div>
-
-            {/* 2. Assessment Mode */}
+            {/* 1. Assessment Mode */}
             <div style={styles.formGroup}>
               <label style={styles.label}>Assessment Mode</label>
               <select value={mode} onChange={(e) => setMode(e.target.value as 'VOICE' | 'CODING')} style={styles.select}>

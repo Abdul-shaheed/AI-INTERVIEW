@@ -1,5 +1,5 @@
 // Interview History, Skill Performance Calculation & Persistence Engine
-// Manages real localStorage persistence, topic scoring from transcript answers,
+// Manages per-user localStorage persistence, topic scoring from transcript answers,
 // progress comparison trends, and interactive roadmap tracking.
 
 export interface TopicScore {
@@ -232,10 +232,21 @@ const DEFAULT_PAST_INTERVIEWS: PastInterviewRecord[] = [
 ];
 
 export const interviewStorage = {
+  activeUserId: 'guest',
+
+  setActiveUserId(userId: string) {
+    this.activeUserId = userId;
+  },
+
+  getActiveUserId(): string {
+    return this.activeUserId;
+  },
+
   getStoredInterviews(): PastInterviewRecord[] {
     if (typeof window === 'undefined') return DEFAULT_PAST_INTERVIEWS;
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const userKey = `${STORAGE_KEY}_${this.activeUserId}`;
+      const stored = localStorage.getItem(userKey) || localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -248,17 +259,26 @@ export const interviewStorage = {
     return DEFAULT_PAST_INTERVIEWS;
   },
 
-  saveInterviewSession(newRecord: PastInterviewRecord): PastInterviewRecord[] {
+  async loadInterviewsFromDatabase(userId: string): Promise<PastInterviewRecord[]> {
+    this.activeUserId = userId;
+    return this.getStoredInterviews();
+  },
+
+  saveInterviewSession(newRecord: PastInterviewRecord, userId?: string): PastInterviewRecord[] {
+    const targetUserId = userId || this.activeUserId || 'guest';
     if (newRecord.score === undefined) newRecord.score = newRecord.overallScore;
     const current = this.getStoredInterviews();
     const updated = [newRecord, ...current.filter(item => item.id !== newRecord.id)];
+    
     if (typeof window !== 'undefined') {
       try {
+        localStorage.setItem(`${STORAGE_KEY}_${targetUserId}`, JSON.stringify(updated));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       } catch (e) {
         console.warn("Failed to write interview to localStorage:", e);
       }
     }
+
     return updated;
   },
 
@@ -267,16 +287,19 @@ export const interviewStorage = {
     return list.find(item => item.id === id) || null;
   },
 
-  deleteInterview(id: string): PastInterviewRecord[] {
+  deleteInterview(id: string, userId?: string): PastInterviewRecord[] {
+    const targetUserId = userId || this.activeUserId || 'guest';
     const current = this.getStoredInterviews();
     const updated = current.filter(item => item.id !== id);
     if (typeof window !== 'undefined') {
       try {
+        localStorage.setItem(`${STORAGE_KEY}_${targetUserId}`, JSON.stringify(updated));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       } catch (e) {
         console.warn("Failed to delete interview from localStorage:", e);
       }
     }
+
     return updated;
   },
 

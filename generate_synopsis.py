@@ -416,8 +416,8 @@ def build_synopsis():
     )
     add_bullet(doc, "Target Audience", "Undergraduate CSE students (specifically V Semester onwards), campus placement candidates, and early-career software developers.")
     add_bullet(doc, "Supported Interview Tracks", "Technical Core (DSA, OOP, SQL, OS, CN, System Design), Algorithmic Live Coding (JS, Python, Java, C++, C), and HR/Behavioral rounds evaluated via the STAR methodology (Situation, Task, Action, Result).")
-    add_bullet(doc, "Currently Implemented Scope", "Client-side SPA in React 19/TypeScript; real-time voice interaction via Web Speech API; 3D avatar rendering; multi-turn adaptive questions via Google Gemini REST API; anti-memorization token validation; offline curated question database fallback; live coding sandbox with Big-O complexity analysis; speech coaching metrics (WPM, filler counter); webcam attention monitoring; and LocalStorage persistence.")
-    add_bullet(doc, "Delimited Scope / Future Roadmap", "Operates currently without a centralized cloud database (no multi-user cloud login or peer sharing), and in-browser coding evaluates syntax and simulated cases without remote Docker sandboxing. These are planned future enhancements.")
+    add_bullet(doc, "Currently Implemented Scope", "Client-side SPA in React 19/TypeScript; Student Portal Login (Name, USN, College Name); Interactive 3D Website Overview; Candidate Dashboard with Resume Upload & ATS Skill Extraction; 24+ Interview Roles & 6 Simulation Modes; real-time voice interaction via Web Speech API; 3D avatar rendering; multi-turn adaptive questions via Google Gemini REST API; anti-memorization token validation; offline curated question database fallback; live coding sandbox with Big-O complexity analysis; speech coaching metrics (WPM, filler counter); webcam attention monitoring; and local IndexedDB, LocalStorage & SQLite 3 (interview_ai.db) persistence.")
+    add_bullet(doc, "Delimited Scope / Future Roadmap", "Operates currently as a local-first web application with browser IndexedDB/LocalStorage and local Vite SQLite 3 storage rather than a centralized multi-tenant cloud server, and in-browser coding evaluates syntax and simulated cases without remote Docker sandboxing. Cloud deployment and containerized compilers are planned future enhancements.")
 
     # 3.c Objectives
     add_heading(doc, "3.3 Objectives", level=2)
@@ -464,14 +464,14 @@ def build_synopsis():
 
     tbl_flow = doc.add_table(rows=5, cols=2)
     flow_steps = [
-        ("1. Setup & Calibration", "Candidate selects target role, company style, interviewer persona, difficulty tier (1–8), and track (Technical, Coding, HR, or JD-based)."),
-        ("2. Hardware Pre-Checks", "Validates microphone stream and volume metering via Web Audio API, checks webcam stream, and pre-fetches initial question."),
-        ("3. Interactive 3D Room", "Renders 3D avatar (Three.js/WebGL). Questions are vocalized via SpeechSynthesis (TTS) with real-time countdown timer."),
-        ("4. Speech & Vision Coaching", "Transcribes verbal answers via Web Speech API (STT), tracks Words Per Minute (WPM), monitors filler words, and estimates gaze attention."),
-        ("5. Adaptive Turn Evaluation", "Gemini LLM scores technical accuracy (0–100), evaluates understanding, and dynamically branches (adjusts difficulty or probes follow-ups)."),
+        ("1. Student Login", "Candidate enters Full Name, USN, and College Name on the glassmorphic Student Portal; session and audit log are stored in IndexedDB and SQLite (interview_ai.db)."),
+        ("2. Website & Dashboard", "Displays the interactive 3D landing showcase, then opens the Dashboard where candidates upload a resume (PDF/TXT/DOCX) for ATS skill extraction and readiness tracking."),
+        ("3. Interview Role & Setup", "Candidate chooses Target Interview Role (24+ tracks), Interview Mode (6 engines), Company Style, Adaptive Difficulty (1–8), and completes mic/camera/fullscreen checks."),
+        ("4. Interactive 3D Room & Coaching", "Renders 3D avatar (Three.js/WebGL), vocalizes questions via TTS, transcribes answers via Web Speech STT, and tracks WPM, filler words, and gaze attention."),
+        ("5. Adaptive Turn Evaluation", "Gemini LLM scores technical accuracy (0–100), evaluates understanding, and dynamically branches (adjusts difficulty or probes follow-ups) with Jaccard anti-memorization filtering."),
         ("6. Live Coding Sandbox", "Provides multi-language in-browser editor (JS, Python, Java, C++, C) with simulated tests and AI Big-O complexity analysis."),
-        ("7. Diagnostic Dashboard", "FeedbackDashboard plots weighted radar metrics (Accuracy, Communication, Problem Solving, Confidence) and study guides in LocalStorage."),
-        ("8. Longitudinal Growth", "ProgressComparison tracks performance trends and filler-word reduction across multiple recorded mock sessions.")
+        ("7. Diagnostic Feedback", "FeedbackDashboard plots weighted radar metrics (Accuracy, Communication, Problem Solving, Confidence), hiring verdicts, and remedial study guides."),
+        ("8. Longitudinal Growth", "ProgressComparison tracks performance trends and filler-word reduction across multiple recorded mock sessions stored locally.")
     ]
     for idx, (st, desc) in enumerate(flow_steps):
         r_idx = idx // 2
@@ -549,7 +549,7 @@ def build_synopsis():
         ("3D Graphics & Animation", "Three.js (0.185.1), @react-three/fiber (9.6.1), @react-three/drei, Framer Motion (12.43.0), GSAP (3.15.0)", "Actual"),
         ("Generative AI Service", "Google Gemini REST API (gemini-2.5-flash, gemini-2.5-pro, gemini-2.0-flash)", "Actual"),
         ("Browser Web APIs", "Web Speech API (SpeechRecognition & SpeechSynthesis), MediaDevices (getUserMedia), Canvas 2D API, WebGL 2.0", "Actual"),
-        ("Data Persistence", "HTML5 Web Storage (Browser LocalStorage API)", "Actual"),
+        ("Data Persistence", "IndexedDB, HTML5 LocalStorage API & Local SQLite 3 (node:sqlite / interview_ai.db)", "Actual"),
         ("Code Editor & Icons", "Visual Studio Code 1.90+, Lucide React Icons (v1.29.0), Canvas-Confetti (v1.9.4)", "Actual"),
         ("Target Web Browsers", "Google Chrome (v110+), Microsoft Edge (v110+), Brave (Chromium engine with WebGL and Speech API support)", "Actual")
     ]
@@ -643,8 +643,8 @@ def build_synopsis():
         "In strict adherence to academic honesty and engineering integrity, the current system capabilities and limitations are explicitly summarized:",
         space_after=2
     )
-    add_bullet(doc, "Fully Implemented Capabilities", "Complete single-page frontend application in React 19 and TypeScript; Three.js 3D avatar animation; Web Speech API STT and TTS; Google Gemini 2.5 REST integration with dynamic difficulty adaptation; token-similarity anti-memorization validation; speech coaching HUD; webcam attention tracking; embedded coding sandbox; comprehensive feedback radar dashboard; and LocalStorage session persistence.")
-    add_bullet(doc, "Current System Limitations", "The system operates as a purely client-side web application without a centralized cloud backend server (e.g., Node.js/Express) or a shared relational database (e.g., PostgreSQL/MongoDB). Consequently, interview records remain localized to the specific browser instance, and multi-user authentication is not yet implemented. In addition, the coding sandbox executes JavaScript in-browser and relies on LLM code analysis for C++/Java rather than remote isolated Docker compiler containers.")
+    add_bullet(doc, "Fully Implemented Capabilities", "Complete React 19 + TypeScript SPA featuring Student Portal Login (Name, USN, College Name), Interactive 3D Website Overview, Candidate Dashboard with Resume Upload & ATS Calibration, 24+ Interview Role tracks, Three.js 3D avatar animation, Web Speech API STT and TTS, Google Gemini 2.5 REST integration with 8-tier difficulty adaptation, Jaccard anti-memorization validation, speech coaching HUD, webcam attention tracking, embedded coding sandbox, comprehensive feedback radar dashboard, and local IndexedDB/LocalStorage/SQLite 3 session persistence.")
+    add_bullet(doc, "Current System Limitations", "The system currently runs as a local-first web application (using browser IndexedDB/LocalStorage and local Vite SQLite 3 storage) without a centralized cloud backend server (e.g., PostgreSQL/Express) for cross-device institutional synchronization. In addition, the coding sandbox executes JavaScript in-browser and relies on LLM code analysis for C++/Java rather than remote isolated Docker compiler containers.")
 
     add_paragraph(
         doc,

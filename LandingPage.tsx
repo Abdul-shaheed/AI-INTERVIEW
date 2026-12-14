@@ -1,8 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
 import HeroScene from './components/HeroScene';
+import { useAuth } from './AuthContext';
+import { LogIn, LogOut, User, Database, Sparkles, ShieldCheck } from 'lucide-react';
 
 interface LandingPageProps {
   onStart: () => void;
+  onEnterDashboard?: () => void;
+  onNavigateLogin?: (mode?: 'signin' | 'signup') => void;
+  onLogout?: () => void;
 }
 
 function TiltCard({ children, className, style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
@@ -47,7 +52,8 @@ function TiltCard({ children, className, style }: { children: React.ReactNode; c
   );
 }
 
-export default function LandingPage({ onStart }: LandingPageProps) {
+export default function LandingPage({ onStart, onEnterDashboard, onNavigateLogin, onLogout }: LandingPageProps) {
+  const { user, isAuthenticated, logout } = useAuth();
   const [stats, setStats] = useState({ interviews: 0, accuracy: 0, boost: 0 });
 
   useEffect(() => {
@@ -87,9 +93,83 @@ export default function LandingPage({ onStart }: LandingPageProps) {
           </svg>
           <span style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.03em' }}>Interva<span style={{ color: 'hsl(var(--accent-primary))' }}>.ai</span></span>
         </div>
-        <button className="btn-premium btn-premium-secondary" onClick={onStart} style={{ padding: '8px 18px', fontSize: '0.9rem' }}>
-          Enter Dashboard
-        </button>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {isAuthenticated && user ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div 
+                style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  gap: '8px', 
+                  padding: '5px 12px', 
+                  borderRadius: '100px', 
+                  background: 'rgba(139, 92, 246, 0.12)', 
+                  border: '1px solid rgba(139, 92, 246, 0.25)',
+                  fontSize: '0.85rem'
+                }}
+              >
+                <div 
+                  style={{ 
+                    width: '24px', 
+                    height: '24px', 
+                    borderRadius: '50%', 
+                    background: 'linear-gradient(135deg, hsl(var(--accent-primary)), hsl(var(--accent-secondary)))', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    fontSize: '0.72rem', 
+                    fontWeight: 700, 
+                    color: '#fff' 
+                  }}
+                >
+                  {user.fullName.slice(0, 1).toUpperCase()}
+                </div>
+                <span style={{ color: 'hsl(var(--text-bright))', fontWeight: 600 }}>{user.fullName}</span>
+                {user.studentId && (
+                  <span style={{ color: 'hsl(var(--accent-secondary))', fontSize: '0.78rem', fontWeight: 600 }}>
+                    • {user.studentId}
+                  </span>
+                )}
+              </div>
+              <button 
+                className="btn-premium btn-premium-primary" 
+                onClick={onEnterDashboard || onStart} 
+                style={{ padding: '8px 18px', fontSize: '0.88rem' }}
+              >
+                Enter Dashboard
+              </button>
+              <button 
+                className="btn-premium btn-premium-secondary" 
+                onClick={async () => {
+                  await logout();
+                  onLogout?.();
+                }} 
+                style={{ padding: '8px 12px', fontSize: '0.85rem', color: 'hsl(var(--accent-rose))' }}
+                title="Sign Out"
+              >
+                <LogOut size={14} />
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <button 
+                className="btn-premium btn-premium-secondary" 
+                onClick={() => onNavigateLogin?.('signin')} 
+                style={{ padding: '8px 16px', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <LogIn size={14} /> Sign In
+              </button>
+              <button 
+                className="btn-premium btn-premium-primary" 
+                onClick={onEnterDashboard || onStart} 
+                style={{ padding: '8px 18px', fontSize: '0.88rem' }}
+              >
+                Enter Dashboard
+              </button>
+            </div>
+          )}
+        </div>
       </header>
 
       {/* Hero Section */}

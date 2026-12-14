@@ -1,11 +1,15 @@
-import React, { useState, Suspense, lazy, useCallback, useRef } from 'react';
+import React, { useState, Suspense, lazy, useCallback, useRef, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import CinematicIntro from './components/CinematicIntro';
 import { geminiService } from './geminiService';
 import { interviewStorage, PastInterviewRecord, calculateTopicScoresFromTranscript } from './interviewStorage';
-import { InterviewTrackMode } from './interviewTaxonomy';
+import { adminEntryStore } from './adminEntryStore';
+import { InterviewTrackMode, ROLE_PROFILES } from './interviewTaxonomy';
+import { AuthProvider, useAuth } from './AuthContext';
 
 const LandingPage = lazy(() => import('./LandingPage'));
+const LoginPage = lazy(() => import('./LoginPage'));
+const AdminPage = lazy(() => import('./AdminPage'));
 const Dashboard = lazy(() => import('./Dashboard'));
 const InterviewSetup = lazy(() => import('./InterviewSetup'));
 const InterviewRoom = lazy(() => import('./InterviewRoom'));
@@ -45,16 +49,101 @@ interface PastInterview {
   feedback: any;
 }
 
-type ViewState = 'LANDING' | 'DASHBOARD' | 'SETUP' | 'INTERVIEW' | 'FEEDBACK' | 'PROGRESS' | 'QUESTION_BANK';
+type ViewState = 'LANDING' | 'LOGIN' | 'ADMIN' | 'DASHBOARD' | 'SETUP' | 'INTERVIEW' | 'FEEDBACK' | 'PROGRESS' | 'QUESTION_BANK';
 
-function App() {
+const VIEW_TO_HASH: Record<ViewState, string> = {
+  LOGIN: '#/',
+  ADMIN: '#/admin',
+  LANDING: '#/home',
+  DASHBOARD: '#/dashboard',
+  SETUP: '#/setup',
+  INTERVIEW: '#/interview',
+  FEEDBACK: '#/feedback',
+  PROGRESS: '#/progress',
+  QUESTION_BANK: '#/questions',
+};
+
+const HASH_TO_VIEW: Record<string, ViewState> = {
+  '': 'LOGIN',
+  '#': 'LOGIN',
+  '#/': 'LOGIN',
+  '#/login': 'LOGIN',
+  '#/admin': 'ADMIN',
+  '#/home': 'LANDING',
+  '#/landing': 'LANDING',
+  '#/dashboard': 'DASHBOARD',
+  '#/setup': 'SETUP',
+  '#/interview': 'INTERVIEW',
+  '#/feedback': 'FEEDBACK',
+  '#/progress': 'PROGRESS',
+  '#/questions': 'QUESTION_BANK',
+};
+
+function MainApp() {
+  const { user, isAuthenticated, isLoading } = useAuth();
   const [showIntro, setShowIntro] = useState(false);
-  const [view, setView] = useState<ViewState>('LANDING');
+  const [view, setView] = useState<ViewState>('LOGIN');
+  const [loginMode, setLoginMode] = useState<'quick' | 'signin' | 'signup'>('quick');
+  const currentInterviewEntryIdRef = useRef<string | null>(null);
+
+  // Synchronized browser history navigation helper
+  const navigateTo = useCallback((nextView: ViewState, replace: boolean = false) => {
+    setView(nextView);
+    if (typeof window !== 'undefined') {
+      const hash = VIEW_TO_HASH[nextView] || '#/';
+      if (replace) {
+        window.history.replaceState({ view: nextView }, '', hash);
+      } else if (window.location.hash !== hash) {
+        window.history.pushState({ view: nextView }, '', hash);
+      }
+    }
+  }, []);
+
+  // Listen to browser Back and Forward buttons so page history is always preserved
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const currentHash = window.location.hash || '#/';
+    const initialView = HASH_TO_VIEW[currentHash] || 'LOGIN';
+    setView(initialView);
+    window.history.replaceState({ view: initialView }, '', VIEW_TO_HASH[initialView]);
+
+    const onPopState = (event: PopStateEvent) => {
+      const targetView = event.state?.view || HASH_TO_VIEW[window.location.hash] || 'LOGIN';
+      setView(targetView);
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, []);
+
+  // Ensure unauthenticated users always start at Login Page (Slide 1), except separate Admin page
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated && view !== 'LOGIN' && view !== 'ADMIN') {
+      navigateTo('LOGIN', true);
+    }
+  }, [isLoading, isAuthenticated, view, navigateTo]);
   
   // Historical session data - initialized from persistent storage
   const [pastInterviews, setPastInterviews] = useState<PastInterview[]>(() => {
     return interviewStorage.getStoredInterviews() as any;
   });
+
+  // Sync interviews and role with local database whenever user logs in or switches
+  useEffect(() => {
+    if (user) {
+      interviewStorage.loadInterviewsFromDatabase(user.id).then((records) => {
+        if (records && records.length > 0) {
+          setPastInterviews(records as any);
+        }
+      });
+      if (user.targetRole && ROLE_PROFILES[user.targetRole]) {
+        setInterviewConfig(prev => ({ ...prev, role: user.targetRole }));
+      }
+    }
+  }, [user]);
 
   // Calibration skills (passed from resume upload)
   const [calibratedSkills, setCalibratedSkills] = useState<string[]>([]);
@@ -165,13 +254,27 @@ function App() {
   const handleStartSetup = useCallback((skills: string[], report?: any) => {
     setCalibratedSkills(skills);
     setResumeReport(report || null);
-    setView('SETUP');
-  }, []);
+    navigateTo('SETUP');
+  }, [navigateTo]);
 
-  const handleStartInterview = useCallback((config: typeof interviewConfig) => {
+  const handleStartInterview = useCallback(async (config: typeof interviewConfig) => {
     setInterviewConfig(config);
-    setView('INTERVIEW');
-  }, []);
+
+    // Record student interview entry for the Admin Database page
+    try {
+      const entryRecord = adminEntryStore.recordInterviewStart(user, {
+        targetRole: config.role || 'Software Engineer',
+        interviewMode: config.interviewMode || config.trackMode || 'Technical Interview',
+        company: config.company || 'Google',
+        difficulty: config.difficulty || 'Medium',
+      });
+      currentInterviewEntryIdRef.current = entryRecord.id;
+    } catch (err) {
+      console.warn('[AdminEntryStore] Failed to log interview start:', err);
+    }
+
+    navigateTo('INTERVIEW');
+  }, [navigateTo, user]);
 
   const handleFinishInterview = useCallback((transcript: typeof activeTranscript) => {
     const validTranscript = (!transcript || transcript.length === 0) ? [
@@ -287,14 +390,25 @@ function App() {
       hiringDecision: finalScore >= 75 ? "HIRE" : (finalScore >= 50 ? "CONSIDER" : "NEEDS IMPROVEMENT"),
     };
 
-    const updatedHistory = interviewStorage.saveInterviewSession(newRecord);
+    const targetUserId = user?.id || 'guest';
+    const updatedHistory = interviewStorage.saveInterviewSession(newRecord, targetUserId);
     setPastInterviews(updatedHistory as any);
-    setView('FEEDBACK');
-  }, [interviewConfig]);
+
+    // Update admin entry with completion status and score
+    if (currentInterviewEntryIdRef.current) {
+      try {
+        adminEntryStore.recordInterviewComplete(currentInterviewEntryIdRef.current, finalScore, '8 mins');
+      } catch (err) {
+        console.warn('[AdminEntryStore] Failed to update completion:', err);
+      }
+    }
+
+    navigateTo('FEEDBACK');
+  }, [interviewConfig, user, navigateTo]);
 
   const handleBackToDashboard = useCallback(() => {
-    setView('DASHBOARD');
-  }, []);
+    navigateTo('DASHBOARD');
+  }, [navigateTo]);
 
   const handleViewPastFeedback = useCallback((session: PastInterview) => {
     if (session.role) {
@@ -330,8 +444,8 @@ function App() {
     } else {
       setActiveTranscript(session.feedback);
     }
-    setView('FEEDBACK');
-  }, []);
+    navigateTo('FEEDBACK');
+  }, [navigateTo]);
 
   // Transitions: Fade, blur, zoom, 3D rotation, smooth easing
   const pageVariants = {
@@ -358,7 +472,7 @@ function App() {
 
   const pageTransition = {
     duration: 0.65,
-    ease: [0.16, 1, 0.3, 1] // smooth Apple-like bezier curve
+    ease: [0.16, 1, 0.3, 1] as const // smooth Apple-like bezier curve
   };
 
   return (
@@ -386,7 +500,76 @@ function App() {
               style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
             >
               <Suspense fallback={<LoadingFallback />}>
-                <LandingPage onStart={() => setView('DASHBOARD')} />
+                <LandingPage
+                  onStart={() => {
+                    if (isAuthenticated) {
+                      navigateTo('DASHBOARD');
+                    } else {
+                      setLoginMode('quick');
+                      navigateTo('LOGIN');
+                    }
+                  }}
+                  onEnterDashboard={() => {
+                    if (isAuthenticated) {
+                      navigateTo('DASHBOARD');
+                    } else {
+                      setLoginMode('quick');
+                      navigateTo('LOGIN');
+                    }
+                  }}
+                  onNavigateLogin={(targetMode) => {
+                    setLoginMode((targetMode as any) || 'quick');
+                    navigateTo('LOGIN');
+                  }}
+                  onLogout={() => navigateTo('LOGIN')}
+                />
+              </Suspense>
+            </motion.div>
+          )}
+
+          {view === 'LOGIN' && (
+            <motion.div
+              key="login"
+              variants={pageVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={pageTransition}
+              style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
+            >
+              <Suspense fallback={<LoadingFallback />}>
+                <LoginPage
+                  initialMode={loginMode}
+                  onSuccess={(studentUser) => {
+                    if (studentUser?.targetRole && ROLE_PROFILES[studentUser.targetRole]) {
+                      setInterviewConfig(prev => ({
+                        ...prev,
+                        role: studentUser.targetRole
+                      }));
+                    }
+                    // Slide 2: Show first slide of website (Landing Page) after login
+                    navigateTo('LANDING');
+                  }}
+                  onBack={() => navigateTo('LANDING')}
+                  onNavigateHome={() => navigateTo('LANDING')}
+                  onNavigateAdmin={() => navigateTo('ADMIN')}
+                />
+              </Suspense>
+            </motion.div>
+          )}
+
+          {view === 'ADMIN' && (
+            <motion.div
+              key="admin"
+              variants={pageVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={pageTransition}
+              style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
+            >
+              <Suspense fallback={<LoadingFallback />}>
+                <AdminPage onBackToLogin={() => navigateTo('LOGIN')} />
               </Suspense>
             </motion.div>
           )}
@@ -406,8 +589,14 @@ function App() {
                   onStartSetup={handleStartSetup}
                   onViewFeedback={handleViewPastFeedback}
                   pastInterviews={pastInterviews}
-                  onNavigateProgress={() => setView('PROGRESS')}
-                  onNavigateQuestionBank={() => setView('QUESTION_BANK')}
+                  onNavigateProgress={() => navigateTo('PROGRESS')}
+                  onNavigateQuestionBank={() => navigateTo('QUESTION_BANK')}
+                  onNavigateHome={() => navigateTo('LANDING')}
+                  onNavigateLogin={() => {
+                    setLoginMode('quick');
+                    navigateTo('LOGIN');
+                  }}
+                  onLogout={() => navigateTo('LOGIN')}
                 />
               </Suspense>
             </motion.div>
@@ -425,7 +614,7 @@ function App() {
             >
               <Suspense fallback={<LoadingFallback />}>
                 <InterviewSetup
-                  onBack={() => setView('DASHBOARD')}
+                  onBack={() => navigateTo('DASHBOARD')}
                   onStartInterview={handleStartInterview}
                   calibratedSkills={calibratedSkills}
                   onPreFetchFirstQuestion={preFetchFirstQuestion}
@@ -448,7 +637,7 @@ function App() {
               <Suspense fallback={<LoadingFallback />}>
                 <InterviewRoom
                   config={interviewConfig}
-                  onBack={() => setView('SETUP')}
+                  onBack={() => navigateTo('SETUP')}
                   onFinishInterview={(data: any) => handleFinishInterview(data)}
                   preFetchedFirstQuestionRef={preFetchedFirstQuestionRef}
                   resumeReport={resumeReport}
@@ -475,7 +664,7 @@ function App() {
                   interviewer={interviewConfig.interviewer}
                   pastInterviews={pastInterviews}
                   onBackToDashboard={handleBackToDashboard}
-                  onNavigateProgress={() => setView('PROGRESS')}
+                  onNavigateProgress={() => navigateTo('PROGRESS')}
                 />
               </Suspense>
             </motion.div>
@@ -494,8 +683,8 @@ function App() {
               <Suspense fallback={<LoadingFallback />}>
                 <ProgressComparison
                   pastInterviews={pastInterviews as any}
-                  onBack={() => setView('DASHBOARD')}
-                  onStartNewSession={() => setView('SETUP')}
+                  onBack={() => navigateTo('DASHBOARD')}
+                  onStartNewSession={() => navigateTo('SETUP')}
                 />
               </Suspense>
             </motion.div>
@@ -513,7 +702,7 @@ function App() {
             >
               <Suspense fallback={<LoadingFallback />}>
                 <QuestionBank
-                  onBack={() => setView('DASHBOARD')}
+                  onBack={() => navigateTo('DASHBOARD')}
                 />
               </Suspense>
             </motion.div>
@@ -524,4 +713,10 @@ function App() {
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <AuthProvider>
+      <MainApp />
+    </AuthProvider>
+  );
+}
